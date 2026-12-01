@@ -87,7 +87,7 @@ internal object JsonAccess {
       null, is JsonNull -> return null
       is JsonObject -> {
         element.obj("browseEndpoint")?.str("browseId")?.let { return it }
-        element.obj("browseId")?.let { return it }
+        element.str("browseId")?.let { return it }
         element.arr("runs")?.forEach { run ->
           firstBrowseId(run)?.let { return it }
         }

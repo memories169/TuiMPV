@@ -103,8 +103,8 @@ object InnerTubeParser {
     val results = obj.arrayPath("contents", "twoColumnWatchNextResults", "results", "contents")
     results?.forEach { node ->
       val nodeObj = node as? JsonObject ?: return@forEach
-      nodeObj.obj("videoPrimaryInfoRenderer")?.let { details = details.mergeWith(parseVideoPrimary(it, videoId)) }
-      nodeObj.obj("videoSecondaryInfoRenderer")?.let { details = details.mergeWith(parseVideoSecondary(it)) }
+      nodeObj.obj("videoPrimaryInfoRenderer")?.let { details = details.mergedWith(parseVideoPrimary(it, videoId)) }
+      nodeObj.obj("videoSecondaryInfoRenderer")?.let { details = details.mergedWith(parseVideoSecondary(it)) }
     }
 
     obj.arr("engagementPanels")?.forEach { panel ->
@@ -116,10 +116,10 @@ object InnerTubeParser {
           details = details.copy(description = text.trim())
         }
       }
-      content.obj("videoDescriptionHeaderRenderer")?.let { header -> details = details.mergeWith(parseDescriptionHeader(header)) }
+      content.obj("videoDescriptionHeaderRenderer")?.let { header -> details = details.mergedWith(parseDescriptionHeader(header)) }
       content.obj("videoDescriptionCompactedHeaderRenderer")?.arr("descriptionHead")?.forEach { head ->
         val header = (head as? JsonObject)?.obj("videoDescriptionHeaderRenderer") ?: return@forEach
-        details = details.mergeWith(parseDescriptionHeader(header))
+        details = details.mergedWith(parseDescriptionHeader(header))
       }
     }
 
@@ -483,7 +483,7 @@ object InnerTubeParser {
 
           val commandBrowseId =
             partObj
-              .path("text", "commandRuns")
+              .arrayPath("text", "commandRuns")
               ?.firstOrNull()
               ?.let { (it as? JsonObject)?.obj("onTap")?.obj("innertubeCommand")?.obj("browseEndpoint")?.str("browseId") }
           if (commandBrowseId != null && commandBrowseId.startsWith("UC")) {
@@ -643,9 +643,12 @@ object InnerTubeParser {
     listOf("onResponseReceivedCommands", "onResponseReceivedActions", "onResponseReceivedEndpoints").forEach { key ->
       root.arr(key)?.forEach { entry ->
         val entryObj = entry as? JsonObject ?: return@forEach
-        val action = entryObj.arr("appendContinuationItemsAction") ?: entryObj.obj("appendContinuationItemsAction")
-        action?.arr("continuationItems")?.let { walkInto(it, acc, 1) }
-        action?.arr("items")?.let { walkInto(it, acc, 1) }
+        val actionItems = ArrayList<JsonElement>()
+        entryObj.arr("appendContinuationItemsAction")?.let { actions ->
+          actions.forEach { action -> collectContinuationItems(action as? JsonObject, actionItems) }
+        }
+        entryObj.obj("appendContinuationItemsAction")?.let { collectContinuationItems(it, actionItems) }
+        actionItems.forEach { walkInto(it, acc, 1) }
       }
     }
     return acc
@@ -657,8 +660,7 @@ object InnerTubeParser {
     header?.obj("pageHeaderRenderer")?.str("pageTitle")?.let { return it }
     header
       ?.path("pageHeaderRenderer", "content", "pageHeaderViewModel", "title")
-      ?.let { textOf(it) ?: it.obj("content")?.let { c -> textOf(c) } }
-      ?.let { return it }
+      ?.let { title -> (textOf(title) ?: textOf(title.obj("content")))?.let { return it } }
     header?.obj("playlistHeaderRenderer")?.let { textOf(it.obj("title")) ?: it.str("title") }?.let { return it }
     root.path("metadata", "channelMetadataRenderer")?.str("title")?.let { return it }
     root.path("metadata", "playlistMetadataRenderer")?.str("title")?.let { return it }
@@ -668,18 +670,47 @@ object InnerTubeParser {
   private fun channelHeadingId(root: JsonObject): String? {
     root.obj("header")?.obj("c4TabbedHeaderRenderer")?.str("channelId")?.let { return it }
     root.path("metadata", "channelMetadataRenderer")?.str("externalId")?.let { return it }
-    return root
-      .path("header", "pageHeaderRenderer", "content", "pageHeaderViewModel", "metadata", "contentMetadataViewModel")
-      ?.arr("metadataRows")
-      ?.mapNotNull { row ->
-        (row as? JsonObject)
-          ?.arr("metadataParts")
-          ?.mapNotNull { part ->
-            (part as? JsonObject)
-              .path("text", "commandRuns")
-              ?.firstOrNull()
-              ?.let { (it as? JsonObject)?.obj("onTap")?.obj("innertubeCommand")?.obj("browseEndpoint")?.str("browseId") }
-          }.firstOrNull { it.startsWith("UC") }
+
+    val metadata =
+      root.path(
+        "header",
+        "pageHeaderRenderer",
+        "content",
+        "pageHeaderViewModel",
+        "metadata",
+        "contentMetadataViewModel",
+      ) ?: return null
+
+    metadata.arr("metadataRows")?.forEach { row ->
+      val rowObj = row as? JsonObject ?: return@forEach
+      rowObj.arr("metadataParts")?.forEach { part ->
+        val partObj = part as? JsonObject ?: return@forEach
+        val browseId =
+          partObj
+            .arrayPath("text", "commandRuns")
+            ?.firstOrNull()
+            ?.let { run ->
+              (run as? JsonObject)
+                ?.obj("onTap")
+                ?.obj("innertubeCommand")
+                ?.obj("browseEndpoint")
+                ?.str("browseId")
+            }
+        if (browseId != null && browseId.startsWith("UC")) return browseId
       }
+    }
+    return null
+  }
+
+  /** Continuation payloads may put the items under `continuationItems` or `items`. */
+  private fun collectContinuationItems(
+    action: JsonObject?,
+    out: MutableList<JsonElement>,
+  ) {
+    action ?: return
+    action.arr("continuationItems")?.let { out.addAll(it) }
+    action.arr("items")?.let { out.addAll(it) }
+    action.obj("continuationItems")?.let { out.addAll(it.arr("continuationItems") ?: JsonArray(emptyList())) }
+  }
   }
 }

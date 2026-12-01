@@ -67,7 +67,7 @@ class TuiBrowseController(
 
       is ParsedYouTubeUrl.Playlist -> {
         pushNav(TuiViewMode.SEARCH)
-        submitBrowse(parsed.playlistBrowseId(), null, HEADING_PLAYLIST)
+        submitBrowse(YouTubeUrlParser.playlistBrowseId(parsed.id), null, HEADING_PLAYLIST)
       }
 
       is ParsedYouTubeUrl.Channel -> {
@@ -128,21 +128,21 @@ class TuiBrowseController(
         runJob(generations.bumpList()) { gen ->
           val result = client.searchContinuation(token)
           if (generations.isListStale(gen)) return@runJob
-          applyList(result.toListModel(), TuiViewMode.SEARCH, append = true, status = "Đã tải thêm", keepScroll = true)
+          applyList(result.toListModel(), TuiViewMode.SEARCH, append = true, status = "Đã tải thêm")
         }
 
       TuiViewMode.BROWSE ->
         runJob(generations.bumpList()) { gen ->
           val result = client.browseContinuation(token, current.list.heading)
           if (generations.isListStale(gen)) return@runJob
-          applyList(result.toListModel(), TuiViewMode.BROWSE, append = true, status = "Đã tải thêm", keepScroll = true)
+          applyList(result.toListModel(), TuiViewMode.BROWSE, append = true, status = "Đã tải thêm")
         }
 
       TuiViewMode.NEXT ->
         runJob(generations.bumpList()) { gen ->
           val result = client.nextContinuation(token)
           if (generations.isListStale(gen)) return@runJob
-          applyList(result.toListModel(), TuiViewMode.NEXT, append = true, status = "Đã tải thêm", keepScroll = true)
+          applyList(result.toListModel(), TuiViewMode.NEXT, append = true, status = "Đã tải thêm")
         }
 
       else -> {}
@@ -158,7 +158,7 @@ class TuiBrowseController(
     val item = list.getOrNull(index) ?: return
 
     if (item.kind != TuiItemKind.VIDEO) {
-      activate(index)
+      browseItem(item)
       return
     }
 
@@ -276,14 +276,20 @@ class TuiBrowseController(
     play: (TuiMediaItem) -> Unit,
   ) {
     val item = _state.value.list.items.getOrNull(index) ?: return
-    when (item.kind) {
-      TuiItemKind.VIDEO -> {
-        play(item)
-        if (preferences.saveHistoryEnabled()) recordWatch(item)
-      }
+    if (item.kind == TuiItemKind.VIDEO) {
+      play(item)
+      if (preferences.saveHistoryEnabled()) recordWatch(item)
+      return
+    }
+    browseItem(item)
+  }
 
+  /** Channels and playlists are navigated into instead of played (app.c `cb_activate_focused`). */
+  private fun browseItem(item: TuiMediaItem) {
+    when (item.kind) {
       TuiItemKind.CHANNEL -> submitBrowse(item.id, InnerTubeParams.CHANNEL_VIDEOS_PARAMS, item.title)
       TuiItemKind.PLAYLIST -> submitBrowse(YouTubeUrlParser.playlistBrowseId(item.id), null, item.title)
+      TuiItemKind.VIDEO -> Unit
     }
   }
 
@@ -568,7 +574,6 @@ class TuiBrowseController(
     mode: TuiViewMode,
     append: Boolean,
     status: String,
-    keepScroll: Boolean = false,
   ) {
     val watchedIds = store.loadHistory().map { it.videoId }.toHashSet()
     val dimWatched = preferences.dimWatchedEnabled()
