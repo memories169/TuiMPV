@@ -5,6 +5,7 @@ import app.marlboroadvance.mpvex.tuitube.innertube.JsonAccess.bool
 import app.marlboroadvance.mpvex.tuitube.innertube.JsonAccess.bestThumbnailUrl
 import app.marlboroadvance.mpvex.tuitube.innertube.JsonAccess.firstBrowseId
 import app.marlboroadvance.mpvex.tuitube.innertube.JsonAccess.normalizeUrl
+import app.marlboroadvance.mpvex.tuitube.innertube.JsonAccess.arrayPath
 import app.marlboroadvance.mpvex.tuitube.innertube.JsonAccess.obj
 import app.marlboroadvance.mpvex.tuitube.innertube.JsonAccess.path
 import app.marlboroadvance.mpvex.tuitube.innertube.JsonAccess.str
@@ -99,7 +100,7 @@ object InnerTubeParser {
 
     var details = TuiMediaItem(kind = TuiItemKind.VIDEO, id = videoId)
 
-    val results = obj.path("contents", "twoColumnWatchNextResults", "results", "contents")
+    val results = obj.arrayPath("contents", "twoColumnWatchNextResults", "results", "contents")
     results?.forEach { node ->
       val nodeObj = node as? JsonObject ?: return@forEach
       nodeObj.obj("videoPrimaryInfoRenderer")?.let { details = details.mergeWith(parseVideoPrimary(it, videoId)) }
