@@ -712,5 +712,4 @@ object InnerTubeParser {
     action.arr("items")?.let { out.addAll(it) }
     action.obj("continuationItems")?.let { out.addAll(it.arr("continuationItems") ?: JsonArray(emptyList())) }
   }
-  }
 }
