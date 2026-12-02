@@ -82,6 +82,7 @@ Dự án này đứng trên vai những dự án mã nguồn mở sau:
 | [mpvRx](https://github.com/ANotOk/mpvRx) | AGPL-3.0 | Tham khảo cơ chế nhúng Python/yt-dlp (`libytdl` + `libpython`, chmod 0600, script-opts trước init) — reimplement từ đầu, không copy code |
 | [Chaquopy](https://github.com/chaquo/chaquopy) | MIT | Prebuilt CPython 3.13 cho Android (`com.chaquo.python.target`) |
 | [FFmpeg](https://ffmpeg.org) | LGPL/GPL | Decode media (qua libmpv) |
+| [mpv_sponsorblock_minimal](https://codeberg.org/jouni/mpv_sponsorblock_minimal) | GPL-3.0 | Plugin bỏ qua phân đoạn tài trợ (SponsorBlock) — bundle sẵn trong scripts |
 
 ## Giấy phép
 

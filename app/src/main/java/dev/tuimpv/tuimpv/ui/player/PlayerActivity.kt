@@ -993,6 +993,12 @@ class PlayerActivity :
           File(scriptsDir, "ytdl_hook.lua").outputStream().use { input.copyTo(it) }
         }
       }
+      // SponsorBlock minimal plugin: skips sponsored segments via sponsor.ajay.app.
+      if (!File(scriptsDir, "sponsorblock_minimal.lua").exists()) {
+        assets.open("sponsorblock_minimal.lua").use { input ->
+          File(scriptsDir, "sponsorblock_minimal.lua").outputStream().use { input.copyTo(it) }
+        }
+      }
     }
 
     val dynload = File(ytdlDir, "lib-dynload")
