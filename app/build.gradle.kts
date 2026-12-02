@@ -137,6 +137,15 @@ android {
     }
   }
 
+  // Generated runtime + compiled libytdl exec must exist before any merge/package runs.
+  tasks.matching {
+    it.name.startsWith("externalNativeBuild") ||
+      it.name.startsWith("mergeStandard") ||
+      it.name.startsWith("packageStandard")
+  }.configureEach {
+    dependsOn(prepareYtdlRuntime)
+  }
+
   dependenciesInfo {
     includeInApk = false
     includeInBundle = false
