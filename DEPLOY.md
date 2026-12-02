@@ -106,3 +106,13 @@ Bỏ flavours playstore/fdroid, splits chỉ arm64-v8a; LICENSE Apache-2.0 → G
 - `foojay-resolver-convention` 1.0.0 không resolve nổi từ plugin portal → **xoá plugin** (CI đã pin JDK qua setup-java).
 - `android.os.Os` không public → `android.system.Os.setenv`. Gotcha: mỗi vòng sửa là 1 CI run ~10 phút — gom nhiều fix trong 1 commit khi có thể.
 
+### §7.7 — TuiTube fixes (search, IO, UI, settings)
+- **Search ra 0 kết quả**: `walkObject` không xử lý `sectionListRenderer` (container chuẩn của search results) → thêm nhánh trước generic-keys loop.
+- **"Network error" khi search**: controller chạy trên `Dispatchers.Main`, `postJson` mạng trên main thread → `NetworkOnMainThreadException`. Fix: `withContext(Dispatchers.IO)` trong `runJob` + 2 detail loaders; store reads nhỏ dùng `runBlocking { withContext(IO) }`.
+- **Search bar đè status bar**: root `TuiTubeApp` thêm `windowInsetsPadding(safeDrawing.only(Top+Horizontal))`.
+- **Enter không search**: `OutlinedTextField` thêm `KeyboardOptions(imeAction = Search)` + `KeyboardActions(onSearch)`.
+- **YtdlManager copy asset sai đường dẫn** (`ytdl/python313.zip` thay vì root assets) → sau Install vẫn thiếu runtime Python. Fix đường dẫn + copy `lib-dynload/*` + `runtimeOk` recheck sau install.
+- **Auto-open mặc định TẮT** (`tuitube_auto_open`, false) + toggle trong Settings → TuiTube & yt-dlp.
+- **Menu play (FAB) thêm mục 4 "Open YouTube"** (FileSystem + RecentlyPlayed): đọc `CompositionLocal.current` trong `onClick` là lỗi compile (getter @Composable) → `rememberTuiTubeLauncher()` hoist vào composition. Gotcha: mọi `xxx.current` phải nằm trong composable scope.
+
+
