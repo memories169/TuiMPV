@@ -111,7 +111,7 @@ class MainActivity : ComponentActivity() {
           val tuiPrefs = tuiTubePreferences
           var showTuiTube by remember { mutableStateOf(false) }
           val openTuiTube: () -> Unit = { showTuiTube = true }
-          LocalTuiTubeLauncher provides openTuiTube
+          androidx.compose.runtime.CompositionLocalProvider(LocalTuiTubeLauncher provides openTuiTube) {
           LaunchedEffect(Unit) {
             val action = intent?.action
             val fromLauncher = action == null || action == android.content.Intent.ACTION_MAIN
@@ -143,6 +143,7 @@ class MainActivity : ComponentActivity() {
               },
               modifier = Modifier.fillMaxSize(),
             )
+          }
           }
         }
       }

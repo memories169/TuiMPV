@@ -65,9 +65,21 @@ object TuiTubePreferencesScreen : Screen {
         }
         item {
           PreferenceCard {
+            val prefs =
+              org.koin.core.context.GlobalContext.get().koin.get<dev.tuimpv.tuimpv.tuitube.TuiTubePreferences>()
+            var autoOpen by remember { mutableStateOf(prefs.autoOpenOnLaunch.get()) }
             androidx.compose.material3.ListItem(
-              headlineContent = { Text("Bật TuiTube") },
-              supportingContent = { Text("Nút TuiTube trên thanh điều khiển và auto-open khi mở app từ launcher") },
+              headlineContent = { Text("Mở TuiTube khi khởi động app") },
+              supportingContent = { Text("Tự mở giao diện TuiTube khi mở TuiMPV từ app drawer (mặc định tắt)") },
+              trailingContent = {
+                androidx.compose.material3.Switch(
+                  checked = autoOpen,
+                  onCheckedChange = {
+                    autoOpen = it
+                    prefs.autoOpenOnLaunch.set(it)
+                  },
+                )
+              },
             )
           }
         }

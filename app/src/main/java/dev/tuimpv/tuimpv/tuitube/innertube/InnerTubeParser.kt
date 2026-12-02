@@ -237,6 +237,9 @@ object InnerTubeParser {
       }
     }
 
+    // Search results (and some browse pages) wrap items in sectionListRenderer.contents.
+    obj.obj("sectionListRenderer")?.let { walkInto(it.arr("contents"), acc, depth + 1); return }
+
     obj.obj("continuationItemRenderer")?.let {
       acc.continuation = continuationToken(it) ?: acc.continuation
       return
