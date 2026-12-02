@@ -93,7 +93,7 @@ android {
         java.io.File(ksFile).exists()
       ) {
         val releaseSigning = signingConfigs.create("release")
-        releaseSigning.storeFile = file(ksFile)
+        releaseSigning.storeFile = rootProject.files(ksFile).singleFile
         releaseSigning.storePassword = ksPass
         releaseSigning.keyAlias = keyAlias
         releaseSigning.keyPassword = keyPass
