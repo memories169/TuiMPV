@@ -89,11 +89,12 @@ android {
       val ksPass = System.getenv("KEYSTORE_PASSWORD")
       val keyAlias = System.getenv("KEY_ALIAS")
       val keyPass = System.getenv("KEY_PASSWORD")
-      if (ksFile != null && ksPass != null && keyAlias != null && keyPass != null &&
-        java.io.File(ksFile).exists()
+      val keystoreFile = ksFile?.let { rootProject.files(it).singleFile }
+      if (keystoreFile != null && ksPass != null && keyAlias != null && keyPass != null &&
+        keystoreFile.exists()
       ) {
         val releaseSigning = signingConfigs.create("release")
-        releaseSigning.storeFile = rootProject.files(ksFile).singleFile
+        releaseSigning.storeFile = keystoreFile
         releaseSigning.storePassword = ksPass
         releaseSigning.keyAlias = keyAlias
         releaseSigning.keyPassword = keyPass
