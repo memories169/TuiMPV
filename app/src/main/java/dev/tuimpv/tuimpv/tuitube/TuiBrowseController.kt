@@ -24,6 +24,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 
 /**
@@ -147,6 +148,27 @@ class TuiBrowseController(
           if (generations.isListStale(gen)) return@runJob
           applyList(result.toListModel(), TuiViewMode.NEXT, append = true, status = "Đã tải thêm")
         }
+
+      // Feed pages come from the merged cache — no network needed.
+      TuiViewMode.FEED -> {
+        val offset = token.removePrefix("feed:").toIntOrNull()
+        if (offset == null) {
+          _state.update { it.copy(loadingMore = false) }
+          return
+        }
+        val next = feedCache.drop(offset).take(FEED_PAGE)
+        val hasMore = next.size == FEED_PAGE && offset + next.size < feedCache.size
+        applyList(
+          list = TuiMediaList(
+            items = next.toImmutableList(),
+            heading = HEADING_FEED,
+            continuationToken = if (hasMore) "feed:${offset + next.size}" else null,
+          ),
+          mode = TuiViewMode.FEED,
+          append = true,
+          status = "Đã tải thêm",
+        )
+      }
 
       else -> {}
     }
@@ -405,6 +427,10 @@ class TuiBrowseController(
     }
   }
 
+  // Merged feed cache backing infinite scroll (continuationToken = "feed:<offset>").
+  private var feedCache: List<TuiMediaItem> = emptyList()
+  private val FEED_PAGE = 20
+
   fun showFeed() {
     val favorites = runBlocking { withContext(Dispatchers.IO) { store.loadFavorites() } }
     if (favorites.isEmpty()) {
@@ -428,9 +454,16 @@ class TuiBrowseController(
       }
       if (generations.isListStale(gen)) return@runJob
       items.sortByDescending { it.publishedEpoch }
+      feedCache = items
+      val page = items.take(FEED_PAGE)
       _state.update { state ->
         state.copy(
-          list = TuiMediaList(items = items.toImmutable(), heading = HEADING_FEED, continuationToken = null),
+          list = TuiMediaList(
+            items = page.toImmutable(),
+            heading = HEADING_FEED,
+            // Token marks more pages available; loadNextPage(OTHER/FEED) appends from cache.
+            continuationToken = if (items.size > page.size) "feed:${page.size}" else null,
+          ),
           mode = TuiViewMode.FEED,
           showDetail = false,
           selectedIndex = 0,

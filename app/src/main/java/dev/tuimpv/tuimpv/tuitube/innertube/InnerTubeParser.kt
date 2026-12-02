@@ -254,7 +254,8 @@ object InnerTubeParser {
     obj.obj("reelItemRenderer")?.let { acc.items.add(parseShorts(it)); return }
     obj.obj("shortsLockupViewModel")?.let { acc.items.add(parseShorts(it)); return }
 
-    listOf("contents", "items", "results", "richItems", "continuationItems", "tabs", "tabRenderer", "content")
+    // richGridRenderer = channel Videos-tab grid; without it channel pages yield nothing.
+    listOf("contents", "items", "results", "richItems", "continuationItems", "tabs", "tabRenderer", "richGridRenderer", "content")
       .forEach { key ->
         obj.arr(key)?.let { walkInto(it, acc, depth + 1) }
         obj.obj(key)?.let { walkInto(it, acc, depth + 1) }
