@@ -124,6 +124,40 @@ android {
     }
   }
 
+  // AGP's ndkBuild merge skips BUILD_EXECUTABLE outputs — copy the ELF exec (libytdl.so)
+  // into our generated jniLibs dir so packaging picks it up from the sourceSet dir.
+  val exportYtdlExecutable = tasks.register("exportYtdlExecutable") {
+    val ndkOut = layout.buildDirectory.dir("intermediates/cxx/Debug") // placeholder; resolve at exec
+    val outJni = layout.buildDirectory.dir("ytdl-runtime/jniLibs/arm64-v8a")
+    outputs.file(outJni.map { it.file("libytdl.so") })
+    doLast {
+      val jniDir = outJni.get().asFile.apply { mkdirs() }
+      // The exec lands under obj/local/<abi>/ in ndk-build layouts, or under
+      // intermediates/cxx/<variant>/obj/arm64-v8a for AGP's ndkBuild integration.
+      val roots = listOf(
+        layout.buildDirectory.dir("intermediates/cxx").get().asFile,
+        File(layout.buildDirectory.get().asFile, "obj"),
+      )
+      val found = sequence {
+        roots.forEach { root ->
+          if (root.exists()) {
+            root.walkTopDown()
+              .filter { it.isFile && it.name == "libytdl.so" && it.absolutePath.contains("arm64") }
+              .forEach { yield(it) }
+          }
+        }
+      }.firstOrNull() ?: throw GradleException("libytdl.so executable output not found after ndkBuild")
+      found.copyTo(File(jniDir, "libytdl.so"), overwrite = true)
+      found.setExecutable(true)
+      logger.lifecycle("exported libytdl.so exec from ${'$'}{found.path}")
+    }
+  }
+  tasks.matching { it.name.startsWith("mergeStandard") || it.name.startsWith("packageStandard") }
+    .configureEach { dependsOn(exportYtdlExecutable) }
+  exportYtdlExecutable.mustRunAfter(
+    tasks.matching { it.name.startsWith("buildNdkBuild") || it.name.startsWith("configureNdkBuild") },
+  )
+
   // Generated yt-dlp runtime feeds the standard variant: jniLibs + assets source dirs
   // point into build/ytdl-runtime; the packaging task runs before any native/asset merge.
   sourceSets["main"].apply {
