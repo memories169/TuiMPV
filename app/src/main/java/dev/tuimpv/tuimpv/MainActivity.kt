@@ -102,16 +102,17 @@ class MainActivity : ComponentActivity() {
         autoConnectToNetworks()
       }
 
-      TuiMpvTheme {
-        Surface {
-          Navigator()
+      // TuiTube auto-open: only for launcher launches (no ACTION_VIEW file intent),
+      // gated on the user preferences (default OFF). Also opened via FAB "Open YouTube".
+      // Provider must WRAP Navigator() so child screens see LocalTuiTubeLauncher.
+      val tuiPrefs = tuiTubePreferences
+      var showTuiTube by remember { mutableStateOf(false) }
+      val openTuiTube: () -> Unit = { showTuiTube = true }
+      androidx.compose.runtime.CompositionLocalProvider(LocalTuiTubeLauncher provides openTuiTube) {
+        TuiMpvTheme {
+          Surface {
+            Navigator()
 
-          // TuiTube auto-open: only for launcher launches (no ACTION_VIEW file intent),
-          // gated on the user preferences (default OFF). Also opened via FAB "Open YouTube".
-          val tuiPrefs = tuiTubePreferences
-          var showTuiTube by remember { mutableStateOf(false) }
-          val openTuiTube: () -> Unit = { showTuiTube = true }
-          androidx.compose.runtime.CompositionLocalProvider(LocalTuiTubeLauncher provides openTuiTube) {
           LaunchedEffect(Unit) {
             val action = intent?.action
             val fromLauncher = action == null || action == android.content.Intent.ACTION_MAIN

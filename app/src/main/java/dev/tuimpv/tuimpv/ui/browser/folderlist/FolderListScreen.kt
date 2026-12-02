@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.OndemandVideo
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapVert
@@ -217,6 +218,7 @@ object FolderListScreen : Screen {
     // FAB state
     val isFabVisible = remember { mutableStateOf(true) }
     val isFabExpanded = remember { mutableStateOf(false) }
+  val tuiLauncher = rememberTuiTubeLauncher()
 
     // File picker
     val filePicker = rememberLauncherForActivityResult(
@@ -504,6 +506,15 @@ object FolderListScreen : Screen {
             },
             icon = { Icon(Icons.Filled.Link, contentDescription = null) },
             text = { Text(text = "Open Link") },
+          )
+
+          FloatingActionButtonMenuItem(
+            onClick = {
+              isFabExpanded.value = false
+              tuiLauncher?.invoke()
+            },
+            icon = { Icon(Icons.Filled.OndemandVideo, contentDescription = null) },
+            text = { Text(text = "Open YouTube") },
           )
         }
       },
@@ -1190,3 +1201,7 @@ private suspend fun searchFoldersAndVideos(
   
   return results
 }
+
+// .current is a @Composable getter — remember it in composition; onClick calls the captured lambda.
+@androidx.compose.runtime.Composable
+internal fun rememberTuiTubeLauncher(): (() -> Unit)? = dev.tuimpv.tuimpv.LocalTuiTubeLauncher.current
