@@ -34,6 +34,9 @@ jobs:
           java-version: '21'
           cache: 'gradle'
 
+      - name: Resolve NDK path
+        run: echo "ANDROID_NDK_HOME=$(ls -d ${ANDROID_HOME}/ndk/* | sort -V | tail -1)" >> "$GITHUB_ENV"
+
       - name: Restore release keystore from secret
         id: keystore
         env:

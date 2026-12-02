@@ -117,60 +117,24 @@ android {
         }
       }
 
-      // 3) yt-dlp zipimport script as an asset (installed to filesDir on first run).
+      // 3) libytdl ELF executable via NDK clang (AGP ndkBuild won't package BUILD_EXECUTABLE).
+      // ytdl_hook exec()s it from nativeLibraryDir; app-jniLibs execs are SELinux-allowed.
+      val ndkDir = File(System.getenv("ANDROID_NDK_HOME") ?: throw GradleException("ANDROID_NDK_HOME not set"))
+      val clang = File(ndkDir, "toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang")
+      require(clang.exists()) { "NDK clang not found at ${clang.path}" }
+      val cSrc = rootDir.resolve("app/src/main/cpp/libytdl.c")
+      val rc = ProcessBuilder(
+        clang.absolutePath, "-O2", "-fPIE", "-pie",
+        "-I", ndkDir.resolve("toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include").path,
+        cSrc.absolutePath, "-llog", "-ldl", "-o", File(jniDir, "libytdl.so").absolutePath,
+      ).inheritIO().start().waitFor()
+      if (rc != 0) throw GradleException("libytdl compile failed rc=${'$'}rc")
+
+      // 4) yt-dlp zipimport script as an asset (installed to filesDir on first run).
       val ytdlpScript = File(tmp, "yt-dlp")
       fetch("https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp", ytdlpScript)
       ytdlpScript.copyTo(File(assetsDir, "ytdlp.zip"), overwrite = true)
     }
-  }
-
-  // AGP's ndkBuild merge skips BUILD_EXECUTABLE outputs — copy the ELF exec (libytdl.so)
-  // into our generated jniLibs dir so packaging picks it up from the sourceSet dir.
-  val exportYtdlExecutable = tasks.register("exportYtdlExecutable") {
-    val ndkOut = layout.buildDirectory.dir("intermediates/cxx/Debug") // placeholder; resolve at exec
-    val outJni = layout.buildDirectory.dir("ytdl-runtime/jniLibs/arm64-v8a")
-    outputs.file(outJni.map { it.file("libytdl.so") })
-    doLast {
-      val jniDir = outJni.get().asFile.apply { mkdirs() }
-      // The exec lands under obj/local/<abi>/ in ndk-build layouts, or under
-      // intermediates/cxx/<variant>/obj/arm64-v8a for AGP's ndkBuild integration.
-      val roots = listOf(
-        layout.buildDirectory.dir("intermediates/cxx").get().asFile,
-        File(layout.buildDirectory.get().asFile, "obj"),
-      )
-      val found = sequence {
-        roots.forEach { root ->
-          if (root.exists()) {
-            root.walkTopDown()
-              .filter { it.isFile && it.name == "libytdl.so" && it.absolutePath.contains("arm64") }
-              .forEach { yield(it) }
-          }
-        }
-      }.firstOrNull() ?: throw GradleException("libytdl.so executable output not found after ndkBuild")
-      found.copyTo(File(jniDir, "libytdl.so"), overwrite = true)
-      found.setExecutable(true)
-      logger.lifecycle("exported libytdl.so exec from ${'$'}{found.path}")
-    }
-  }
-  tasks.matching { it.name.startsWith("mergeStandard") || it.name.startsWith("packageStandard") }
-    .configureEach { dependsOn(exportYtdlExecutable) }
-  // Ordering: export copies the exec only AFTER ndkBuild produced it.
-  val ndkBuildTasks = project.tasks.matching { it.name.startsWith("buildNdkBuild") }
-  exportYtdlExecutable.configureEach { task -> task.mustRunAfter(ndkBuildTasks) }
-
-  // Generated yt-dlp runtime feeds the standard variant: jniLibs + assets source dirs
-  // point into build/ytdl-runtime; the packaging task runs before any native/asset merge.
-  sourceSets["main"].apply {
-    // AGP 9 non-deprecated dirs API: append generated runtime dirs.
-    jniLibs.directories.add(layout.buildDirectory.dir("ytdl-runtime/jniLibs").get().asFile.absolutePath)
-    assets.directories.add(layout.buildDirectory.dir("ytdl-runtime/assets").get().asFile.absolutePath)
-  }
-  tasks.matching {
-    it.name.startsWith("externalNativeBuild") ||
-      it.name.startsWith("mergeStandard") ||
-      it.name.startsWith("packageStandard")
-  }.configureEach {
-    dependsOn(prepareYtdlRuntime)
   }
 
   dependenciesInfo {
