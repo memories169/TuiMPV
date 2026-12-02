@@ -53,6 +53,7 @@ import app.marlboroadvance.mpvex.tuitube.TuiTubeModule
 import app.marlboroadvance.mpvex.tuitube.TuiTubePreferences
 import app.marlboroadvance.mpvex.tuitube.ui.TuiTubeApp
 import app.marlboroadvance.mpvex.ui.player.controls.PlayerControls
+import app.marlboroadvance.mpvex.ui.player.controls.TuiTubeOverlay
 import app.marlboroadvance.mpvex.ui.theme.MpvexTheme
 import app.marlboroadvance.mpvex.utils.history.RecentlyPlayedOps
 import app.marlboroadvance.mpvex.utils.media.HttpUtils
@@ -544,7 +545,7 @@ class PlayerActivity :
 
         if (tuiTubeVisible) {
           TuiTubeOverlay(
-            onPlay = { item -> playTuiTubeItem(item) },
+            onPlay = { item: app.marlboroadvance.mpvex.tuitube.model.TuiMediaItem -> playTuiTubeItem(item) },
             onClose = { tuiTubeVisible = false },
           )
         }
