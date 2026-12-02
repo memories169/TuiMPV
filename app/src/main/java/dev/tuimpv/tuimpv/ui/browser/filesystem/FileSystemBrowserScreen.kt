@@ -196,6 +196,7 @@ fun FileSystemBrowserScreen(path: String? = null) {
   // FAB visibility for scroll-based hiding
   val isFabVisible = remember { mutableStateOf(true) }
   val isFabExpanded = remember { mutableStateOf(false) }
+  val tuiLauncher = rememberTuiTubeLauncher()
   
   // Search state
   var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -713,7 +714,7 @@ fun FileSystemBrowserScreen(path: String? = null) {
             FloatingActionButtonMenuItem(
               onClick = {
                 isFabExpanded.value = false
-                dev.tuimpv.tuimpv.LocalTuiTubeLauncher.current?.invoke()
+                tuiLauncher?.invoke()
               },
               icon = { Icon(Icons.Filled.OndemandVideo, contentDescription = null) },
               text = { Text(text = "Open YouTube") },
@@ -1557,3 +1558,8 @@ fun FileSystemSortDialog(
     )
   )
 }
+// .current is a @Composable getter — capture it in composition, call from onClick.
+
+// .current is a @Composable getter — remember it in composition; onClick calls the captured lambda.
+@androidx.compose.runtime.Composable
+internal fun rememberTuiTubeLauncher(): (() -> Unit)? = dev.tuimpv.tuimpv.LocalTuiTubeLauncher.current

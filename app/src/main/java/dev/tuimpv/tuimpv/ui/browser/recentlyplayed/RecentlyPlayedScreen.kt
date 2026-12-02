@@ -108,6 +108,7 @@ object RecentlyPlayedScreen : Screen {
     // FAB visibility for scroll-based hiding
     val isFabVisible = remember { mutableStateOf(true) }
     val isFabExpanded = remember { mutableStateOf(false) }
+  val tuiLauncher = rememberTuiTubeLauncher()
     val showLinkDialog = remember { mutableStateOf(false) }
     
     val coroutineScope = rememberCoroutineScope()
@@ -284,7 +285,7 @@ object RecentlyPlayedScreen : Screen {
           FloatingActionButtonMenuItem(
             onClick = {
               isFabExpanded.value = false
-              dev.tuimpv.tuimpv.LocalTuiTubeLauncher.current?.invoke()
+              tuiLauncher?.invoke()
             },
             icon = { Icon(Icons.Filled.OndemandVideo, contentDescription = null) },
             text = { Text(text = "Open YouTube") },
@@ -734,4 +735,8 @@ private fun RecentItemsContent(
     }
   }
 }
+// .current is a @Composable getter — capture it in composition, call from onClick.
 
+// .current is a @Composable getter — remember it in composition; onClick calls the captured lambda.
+@androidx.compose.runtime.Composable
+internal fun rememberTuiTubeLauncher(): (() -> Unit)? = dev.tuimpv.tuimpv.LocalTuiTubeLauncher.current
