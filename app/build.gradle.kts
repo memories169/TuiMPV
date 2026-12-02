@@ -1,4 +1,5 @@
 import com.android.build.api.variant.FilterConfiguration
+import java.net.URL
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
@@ -56,7 +57,7 @@ android {
 
   // Bundles the embedded CPython + yt-dlp runtime into jniLibs/assets at configuration
   // time (CI has network; gradle task cache keeps it cheap).
-  val prepareYtdlRuntime by tasks.registering {
+  val prepareYtdlRuntime = tasks.register("prepareYtdlRuntime") {
     val outJni = layout.buildDirectory.dir("ytdl-runtime/jniLibs/arm64-v8a")
     val outAssets = layout.buildDirectory.dir("ytdl-runtime/assets")
     outputs.dir(outJni)
