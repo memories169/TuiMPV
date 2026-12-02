@@ -445,7 +445,7 @@ object AdvancedPreferencesScreen : Screen {
           item {
             PreferenceCard {
               var isConfirmDialogShown by remember { mutableStateOf(false) }
-              val mpvexDatabase = koinInject<TuiMpvDatabase>()
+              val tuimpvDatabase = koinInject<TuiMpvDatabase>()
               val enableRecentlyPlayed by preferences.enableRecentlyPlayed.collectAsState()
               
               SwitchPreference(
@@ -474,7 +474,7 @@ object AdvancedPreferencesScreen : Screen {
                   onConfirm = {
                     scope.launch(Dispatchers.IO) {
                       runCatching {
-                        mpvexDatabase.videoDataDao().clearAllPlaybackStates()
+                        tuimpvDatabase.videoDataDao().clearAllPlaybackStates()
                         RecentlyPlayedOps.clearAll()
                       }.onSuccess {
                         withContext(Dispatchers.Main) {

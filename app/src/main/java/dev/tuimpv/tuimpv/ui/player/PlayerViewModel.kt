@@ -1761,9 +1761,9 @@ class PlayerViewModel(
     
     // Use labeled video filter for mirroring to avoid state desync
     if (newMirrorState) {
-      MPVLib.command("vf", "add", "@mpvex_hflip:hflip")
+      MPVLib.command("vf", "add", "@tuimpv_hflip:hflip")
     } else {
-      MPVLib.command("vf", "remove", "@mpvex_hflip")
+      MPVLib.command("vf", "remove", "@tuimpv_hflip")
     }
     playerUpdate.value = PlayerUpdates.ShowText(if (newMirrorState) "H-Flip On" else "H-Flip Off")
   }
@@ -1774,9 +1774,9 @@ class PlayerViewModel(
 
     // Use labeled video filter for vflip to avoid state desync
     if (newState) {
-      MPVLib.command("vf", "add", "@mpvex_vflip:vflip")
+      MPVLib.command("vf", "add", "@tuimpv_vflip:vflip")
     } else {
-      MPVLib.command("vf", "remove", "@mpvex_vflip")
+      MPVLib.command("vf", "remove", "@tuimpv_vflip")
     }
 
     playerUpdate.value = PlayerUpdates.ShowText(if (newState) "V-Flip On" else "V-Flip Off")

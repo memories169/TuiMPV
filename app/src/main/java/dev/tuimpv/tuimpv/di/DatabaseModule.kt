@@ -472,7 +472,7 @@ val DatabaseModule =
     single<TuiMpvDatabase> {
       val context = androidContext()
       Room
-        .databaseBuilder(context, TuiMpvDatabase::class.java, "mpvex.db")
+        .databaseBuilder(context, TuiMpvDatabase::class.java, "tuimpv.db")
         .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
         .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
         .fallbackToDestructiveMigration(true) // Fallback if migration fails (last resort)

@@ -54,7 +54,7 @@ import dev.tuimpv.tuimpv.tuitube.TuiTubePreferences
 import dev.tuimpv.tuimpv.tuitube.ui.TuiTubeApp
 import dev.tuimpv.tuimpv.ui.player.controls.PlayerControls
 import dev.tuimpv.tuimpv.ui.player.controls.TuiTubeOverlay
-import dev.tuimpv.tuimpv.ui.theme.MpvexTheme
+import dev.tuimpv.tuimpv.ui.theme.TuiMpvTheme
 import dev.tuimpv.tuimpv.utils.history.RecentlyPlayedOps
 import dev.tuimpv.tuimpv.utils.media.HttpUtils
 import dev.tuimpv.tuimpv.utils.media.SubtitleOps
@@ -533,7 +533,7 @@ class PlayerActivity :
   @RequiresApi(Build.VERSION_CODES.P)
   private fun setupPlayerControls() {
     binding.controls.setContent {
-      MpvexTheme {
+      TuiMpvTheme {
         PlayerControls(
           viewModel = viewModel,
           onBackPress = {
@@ -3711,6 +3711,6 @@ class PlayerActivity :
     /**
      * General tag for logging from PlayerActivity.
      */
-    const val TAG = "mpvex"
+    const val TAG = "TuiMPV"
   }
 }

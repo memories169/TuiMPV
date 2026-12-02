@@ -40,7 +40,7 @@ import dev.tuimpv.tuimpv.utils.update.UpdateDialog
 import dev.tuimpv.tuimpv.utils.update.UpdateViewModel
 import dev.tuimpv.tuimpv.ui.browser.MainScreen
 import dev.tuimpv.tuimpv.ui.theme.DarkMode
-import dev.tuimpv.tuimpv.ui.theme.MpvexTheme
+import dev.tuimpv.tuimpv.ui.theme.TuiMpvTheme
 import dev.tuimpv.tuimpv.ui.utils.LocalBackStack
 import dev.tuimpv.tuimpv.utils.permission.PermissionUtils
 import kotlinx.coroutines.CoroutineScope
@@ -101,7 +101,7 @@ class MainActivity : ComponentActivity() {
         autoConnectToNetworks()
       }
 
-      MpvexTheme {
+      TuiMpvTheme {
         Surface {
           Navigator()
 

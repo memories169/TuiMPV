@@ -62,7 +62,7 @@ import dev.tuimpv.tuimpv.R
 import dev.tuimpv.tuimpv.preferences.AppearancePreferences
 import dev.tuimpv.tuimpv.preferences.preference.collectAsState
 import dev.tuimpv.tuimpv.ui.theme.DarkMode
-import dev.tuimpv.tuimpv.ui.theme.MpvexTheme
+import dev.tuimpv.tuimpv.ui.theme.TuiMpvTheme
 import dev.tuimpv.tuimpv.ui.theme.spacing
 import `is`.xyz.mpv.Utils
 import kotlinx.coroutines.Dispatchers
@@ -94,7 +94,7 @@ class CrashActivity : ComponentActivity() {
           darkScrim = Color.Transparent.toArgb(),
         ) { isDarkMode },
       )
-      MpvexTheme {
+      TuiMpvTheme {
         CrashScreen(intent.getStringExtra("exception") ?: "")
       }
     }
@@ -110,9 +110,9 @@ class CrashActivity : ComponentActivity() {
 
   private fun deleteDatabase(): Boolean =
     try {
-      val dbFile = getDatabasePath("mpvex.db")
-      val dbWalFile = File(dbFile.parent, "mpvex.db-wal")
-      val dbShmFile = File(dbFile.parent, "mpvex.db-shm")
+      val dbFile = getDatabasePath("tuimpv.db")
+      val dbWalFile = File(dbFile.parent, "tuimpv.db-wal")
+      val dbShmFile = File(dbFile.parent, "tuimpv.db-shm")
 
       var deleted = false
       if (dbFile.exists()) {
@@ -138,8 +138,8 @@ class CrashActivity : ComponentActivity() {
         "database",
         "sqlite",
         "room",
-        "mpvex.db",
-        "mpvexDatabase",
+        "tuimpv.db",
+        "tuimpvDatabase",
         "android.database",
         "androidx.room",
         "SQLiteException",
@@ -163,7 +163,7 @@ class CrashActivity : ComponentActivity() {
       activity: Activity,
     ) {
       withContext(NonCancellable) {
-        val file = File(activity.cacheDir, "mpvex_logs.txt")
+        val file = File(activity.cacheDir, "tuimpv_logs.txt")
         if (file.exists()) file.delete()
         file.createNewFile()
         file.appendText(concatLogs(deviceInfo, exceptionString, logcat))

@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
 
 /**
- * Thumbnail cache for the TuiTube overlay — the same shape as mpvEx's own
+ * Thumbnail cache for the TuiTube overlay — the same shape as TuiMPV's own
  * `domain/thumbnail/ThumbnailRepository.kt` (memory LruCache keyed by kilobytes + a JPEG disk
  * cache), but for remote `i.ytimg.com` URLs instead of local files.
  *
