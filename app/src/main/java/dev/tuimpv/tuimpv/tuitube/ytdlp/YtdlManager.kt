@@ -1,14 +1,16 @@
 package dev.tuimpv.tuimpv.tuitube.ytdlp
 
+import android.content.Context
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -43,8 +45,8 @@ object YtdlManager {
     data class Error(val message: String) : State()
   }
 
-  private val _state = MutableStateFlowShim(State.NotInstalled)
-  val state = _state.flow
+  private val _state = MutableStateFlow<State>(State.NotInstalled)
+  val state: StateFlow<State> = _state
 
   private val busy = AtomicBoolean(false)
 
@@ -177,13 +179,4 @@ object YtdlManager {
     if (code !in 200..299) throw RuntimeException("HTTP $code tải $url")
     c.inputStream.use { it.readBytes() }
   }
-}
-
-/** Minimal StateFlow holder to avoid extra imports in this file. */
-private class MutableStateFlowShim(initial: YtdlManager.State) {
-  private val _f = kotlinx.coroutines.flow.MutableStateFlow(initial)
-  val flow: kotlinx.coroutines.flow.StateFlow<YtdlManager.State> = _f
-  var value: YtdlManager.State
-    get() = _f.value
-    set(v) { _f.value = v }
 }

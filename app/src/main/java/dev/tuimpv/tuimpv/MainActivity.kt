@@ -110,7 +110,8 @@ class MainActivity : ComponentActivity() {
           val tuiPrefs = remember { org.koin.core.context.GlobalContext.get().koin.get<TuiTubePreferences>() }
           var showTuiTube by remember { mutableStateOf(false) }
           LaunchedEffect(Unit) {
-            val fromLauncher = intent?.action.let { it == null || it == Intent.ACTION_MAIN }
+            val action = intent?.action
+            val fromLauncher = action == null || action == android.content.Intent.ACTION_MAIN
             if (fromLauncher && tuiPrefs.enabled.get() && tuiPrefs.autoOpenOnLaunch.get()) {
               showTuiTube = true
             }
