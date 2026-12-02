@@ -137,6 +137,13 @@ android {
     }
   }
 
+  // Generated yt-dlp runtime feeds the standard variant: jniLibs + assets source dirs
+  // point into build/ytdl-runtime; the packaging task runs before any native/asset merge.
+  sourceSets["main"].apply {
+    // AGP 9 non-deprecated dirs API: append generated runtime dirs.
+    jniLibs.directories.add(layout.buildDirectory.dir("ytdl-runtime/jniLibs").get().asFile.absolutePath)
+    assets.directories.add(layout.buildDirectory.dir("ytdl-runtime/assets").get().asFile.absolutePath)
+  }
   // Generated runtime + compiled libytdl exec must exist before any merge/package runs.
   tasks.matching {
     it.name.startsWith("externalNativeBuild") ||
