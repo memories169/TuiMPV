@@ -136,4 +136,7 @@ Bỏ flavours playstore/fdroid, splits chỉ arm64-v8a; LICENSE Apache-2.0 → G
 ### §7.12 — Back key trong TuiTube
 - Back giữa chừng thoát app vì `TuiTubeApp` không chặn back — system back đi thẳng vào Activity. Fix: `BackHandler` trong `TuiTubeApp`: `controller.navigateBack()` pop stack; chỉ khi ở root (navStack rỗng + không detail) mới gọi `onClose()` đóng overlay. Gotcha: `canGoBack()` đã có sẵn, tái sử dụng.
 
+### §7.13 — Bundle mpv_sponsorblock_minimal
+- Tích hợp plugin sponsorblock (codeberg jouni, GPL-3.0): asset `sponsorblock_minimal.lua`, cài vào `filesDir/scripts` cạnh `ytdl_hook.lua` trong `prepareYtdlHook()`. Patch Android: resolve `curl` qua `/system/bin/curl` (AOSP ≥API 30) trước khi fallback PATH; nil → skip fetch, không crash. Mặc định chỉ skip `sponsor`, phím `b` bật/tắt. Gotcha: `sha256sum` không có trên Android → giữ chế độ videoID (mặc định).
+
 
