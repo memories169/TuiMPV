@@ -32,5 +32,5 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "mpvEx"
+rootProject.name = "TuiMPV"
 include(":app")

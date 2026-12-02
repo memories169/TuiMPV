@@ -11,11 +11,11 @@ plugins {
 }
 
 android {
-  namespace = "app.marlboroadvance.mpvex"
+  namespace = "dev.tuimpv.tuimpv"
   compileSdk = 37
 
   defaultConfig {
-    applicationId = "app.marlboroadvance.mpvex"
+    applicationId = "dev.tuimpv.tuimpv"
     minSdk = 26
     targetSdk = 36
     versionCode = 131
