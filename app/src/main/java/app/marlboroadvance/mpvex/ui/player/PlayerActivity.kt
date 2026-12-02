@@ -29,6 +29,12 @@ import androidx.activity.viewModels
 import androidx.annotation.RequiresApi
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -43,6 +49,9 @@ import app.marlboroadvance.mpvex.preferences.AudioPreferences
 import app.marlboroadvance.mpvex.preferences.BrowserPreferences
 import app.marlboroadvance.mpvex.preferences.PlayerPreferences
 import app.marlboroadvance.mpvex.preferences.SubtitlesPreferences
+import app.marlboroadvance.mpvex.tuitube.TuiTubeModule
+import app.marlboroadvance.mpvex.tuitube.TuiTubePreferences
+import app.marlboroadvance.mpvex.tuitube.ui.TuiTubeApp
 import app.marlboroadvance.mpvex.ui.player.controls.PlayerControls
 import app.marlboroadvance.mpvex.ui.theme.MpvexTheme
 import app.marlboroadvance.mpvex.utils.history.RecentlyPlayedOps
@@ -148,6 +157,37 @@ class PlayerActivity :
    */
   private val trackSelector: TrackSelector by lazy {
     TrackSelector(audioPreferences, subtitlesPreferences)
+  }
+
+  // ==================== TuiTube overlay ====================
+
+  private val tuiTubePreferences: TuiTubePreferences by inject()
+
+  /** true while the TuiTube overlay covers the video surface. */
+  private var tuiTubeVisible by mutableStateOf(false)
+
+  fun isTuiTubeVisible(): Boolean = tuiTubeVisible
+
+  /** Toggle button target from [app.marlboroadvance.mpvex.preferences.PlayerButton.TUITUBE]. */
+  fun toggleTuiTubeOverlay() {
+    if (tuiTubeVisible) {
+      tuiTubeVisible = false
+    } else {
+      viewModel.pause()
+      tuiTubeVisible = true
+    }
+  }
+
+  /**
+   * Auto-open policy: only when mpv was launched from the app drawer (no playable media intent),
+   * never when the user picked a video file.
+   */
+  private fun shouldAutoOpenTuiTube(): Boolean {
+    if (!tuiTubePreferences.enabled.get() || !tuiTubePreferences.autoOpenOnLaunch.get()) return false
+    if (intent.action != Intent.ACTION_VIEW && intent.action != Intent.ACTION_SEND) {
+      return getPlayableUri(intent) == null
+    }
+    return false
   }
 
   // ==================== Views ====================
@@ -342,6 +382,11 @@ class PlayerActivity :
     setupPipHelper()
     setupMediaSession()
 
+    // TuiTube auto-open: app drawer launches only, never file intents (checked inside).
+    if (shouldAutoOpenTuiTube()) {
+      tuiTubeVisible = true
+    }
+
     playlistId = intent.getIntExtra("playlist_id", -1).takeIf { it != -1 }
     playlistIndex = intent.getIntExtra("playlist_index", 0)
 
@@ -496,6 +541,24 @@ class PlayerActivity :
           },
           modifier = Modifier,
         )
+
+        if (tuiTubeVisible) {
+          TuiTubeOverlay(
+            onPlay = { item -> playTuiTubeItem(item) },
+            onClose = { tuiTubeVisible = false },
+          )
+        }
+      }
+    }
+  }
+
+  /** Hand a TuiTube pick to mpv: ytdl hook resolves it; resume playback after loading. */
+  internal fun playTuiTubeItem(item: app.marlboroadvance.mpvex.tuitube.model.TuiMediaItem) {
+    tuiTubeVisible = false
+    val url = item.watchUrl
+    lifecycleScope.launch(Dispatchers.Default) {
+      runCatching {
+        MPVLib.command("loadfile", url)
       }
     }
   }

@@ -13,4 +13,4 @@ app/release
 /app/standard/
 /app/fdroid/
 /app/playstore/
-.kotlin/
+.kotlin/app/keystore/

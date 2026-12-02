@@ -1,7 +1,8 @@
 name: TuiMPV CI
 
-# Builds an installable (debug-signed) APK plus a release-unsigned APK so the
-# TuiTube / yt-dlp integration can be tested directly from a phone.
+# Builds an installable (debug-signed) APK plus a release APK. When the
+# ANDROID_SIGNING_KEY_BASE64 secret is present the release APK is signed with
+# the real keystore; otherwise it falls back to release-unsigned.
 
 on:
   push:
@@ -33,6 +34,19 @@ jobs:
           java-version: '21'
           cache: 'gradle'
 
+      - name: Restore release keystore from secret
+        id: keystore
+        env:
+          KEY_B64: ${{ secrets.ANDROID_SIGNING_KEY_BASE64 }}
+        run: |
+          if [ -n "$KEY_B64" ]; then
+            mkdir -p app/keystore
+            echo "$KEY_B64" | base64 -d > app/keystore/tuimpv-release.p12
+            echo "SIGNED=true" >> "$GITHUB_ENV"
+          else
+            echo "SIGNED=false" >> "$GITHUB_ENV"
+          fi
+
       - name: Make gradlew executable
         run: chmod +x ./gradlew
 
@@ -45,7 +59,12 @@ jobs:
       - name: Build debug APK (installable, debug-signed)
         run: ./gradlew assembleStandardDebug --stacktrace
 
-      - name: Build release APK (unsigned)
+      - name: Build release APK (signed when keystore exists)
+        env:
+          KEYSTORE_FILE: ${{ github.workspace }}/app/keystore/tuimpv-release.p12
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew assembleStandardRelease --stacktrace
 
       - name: List APK outputs
@@ -69,12 +88,12 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: TuiMPV-release-arm64-v8a-${{ env.SHORT_SHA }}
-          path: app/build/outputs/apk/standard/release/app-standard-arm64-v8a-release-unsigned.apk
+          path: app/build/outputs/apk/standard/release/app-standard-arm64-v8a-release*.apk
           if-no-files-found: warn
 
       - name: Upload release APK (universal)
         uses: actions/upload-artifact@v4
         with:
           name: TuiMPV-release-universal-${{ env.SHORT_SHA }}
-          path: app/build/outputs/apk/standard/release/app-standard-universal-release-unsigned.apk
+          path: app/build/outputs/apk/standard/release/app-standard-universal-release*.apk
           if-no-files-found: warn

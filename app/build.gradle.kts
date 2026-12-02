@@ -83,6 +83,22 @@ android {
       ndk {
         debugSymbolLevel = "none"
       }
+      // CI signing: when the ANDROID_SIGNING_KEY_BASE64 secret exists the keystore is
+      // restored to app/keystore/tuimpv-release.p12 and these env vars are set.
+      val ksFile = System.getenv("KEYSTORE_FILE")
+      val ksPass = System.getenv("KEYSTORE_PASSWORD")
+      val keyAlias = System.getenv("KEY_ALIAS")
+      val keyPass = System.getenv("KEY_PASSWORD")
+      if (ksFile != null && ksPass != null && keyAlias != null && keyPass != null &&
+        java.io.File(ksFile).exists()
+      ) {
+        val releaseSigning = signingConfigs.create("release")
+        releaseSigning.storeFile = file(ksFile)
+        releaseSigning.storePassword = ksPass
+        releaseSigning.keyAlias = keyAlias
+        releaseSigning.keyPassword = keyPass
+        signingConfig = releaseSigning
+      }
     }
 
     create("preview") {

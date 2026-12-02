@@ -35,7 +35,7 @@ class TuiBrowseController(
   private val scope: CoroutineScope,
   private val client: InnerTubeClient,
   private val store: TuiLibraryStore,
-  private val preferences: TuiTubePreferences,
+  internal val preferences: TuiTubePreferences,
   private val generations: TuiGenerations = TuiGenerations(),
 ) {
   private val navStack = ArrayDeque<TuiNavEntry>()
