@@ -48,8 +48,30 @@ int main(int argc, char **argv) {
     return 2;
   }
 
-  LOGI("launching yt-dlp via embedded CPython (argc=%d)", argc);
-  int rc = bytesMain(argc, argv);
+  // mpv invokes "<ytdl_path> [yt-dlp flags...] <url>", but Py_BytesMain expects
+  // interpreter argv. Insert the yt-dlp script after interpreter-only flags so CPython
+  // runs the zipimport script and passes the rest as sys.argv.
+  const char *script = getenv("YTDL_SCRIPT");
+  if (script == NULL) {
+    LOGE("YTDL_SCRIPT is not set");
+    return 2;
+  }
+  // No user site-packages; avoid .pyc writes in the read-only native lib dir.
+  setenv("PYTHONNOUSERSITE", "1", 0);
+  setenv("PYTHONDONTWRITEBYTECODE", "1", 0);
+
+  char **pyArgv = (char **)malloc(sizeof(char *) * (size_t)(argc + 3));
+  if (pyArgv == NULL) return 2;
+  int n = 0;
+  pyArgv[n++] = argv[0];
+  pyArgv[n++] = (char *)"-s";
+  pyArgv[n++] = (char *)script;
+  for (int i = 1; i < argc; i++) pyArgv[n++] = argv[i];
+  pyArgv[n] = NULL;
+
+  LOGI("launching yt-dlp via embedded CPython (%d args)", n - 1);
+  int rc = bytesMain(n, pyArgv);
+  free(pyArgv);
   LOGI("yt-dlp exited rc=%d", rc);
   return rc;
 }

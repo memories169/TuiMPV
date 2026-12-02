@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Subscriptions
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -50,6 +52,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -193,7 +196,18 @@ fun TuiTubeApp(
           onOpenRecommended = { index -> controller.openDetail(index) },
         )
       } else {
-        LazyColumn(modifier = Modifier.weight(1f)) {
+        val listState = rememberLazyListState()
+        // Infinite scroll: hit the bottom → auto load next page (no manual button tap).
+        LaunchedEffect(listState, state.hasContinuation, state.list.items.size) {
+          snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
+            .collect { lastVisible ->
+              val total = listState.layoutInfo.totalItemsCount
+              if (state.hasContinuation && !state.loadingMore && total > 0 && lastVisible >= total - 3) {
+                controller.loadNextPage()
+              }
+            }
+        }
+        LazyColumn(state = listState, modifier = Modifier.weight(1f)) {
           val items =
             if (hideMembers) state.list.items.filter { !it.isMembersOnly } else state.list.items
           items(items, key = { "${it.kind.name}:${it.id}" }) { item ->
@@ -215,13 +229,16 @@ fun TuiTubeApp(
           }
           if (state.hasContinuation) {
             item {
-              TextButton(
-                onClick = controller::loadNextPage,
-                modifier = Modifier
-                  .fillMaxWidth()
-                  .padding(8.dp),
-              ) {
-                Text(if (state.loadingMore) "Đang tải…" else "Tải thêm")
+              // Auto-load footer: spinner while the next page fetches.
+              if (state.loadingMore) {
+                Row(
+                  modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                  horizontalArrangement = Arrangement.Center,
+                ) {
+                  CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
+                }
               }
             }
           }
