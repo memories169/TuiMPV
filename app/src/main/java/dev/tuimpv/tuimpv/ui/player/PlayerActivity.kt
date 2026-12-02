@@ -18,6 +18,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
+import android.os.Os
 import android.provider.MediaStore
 import android.util.Log
 import android.view.KeyEvent
@@ -937,6 +938,7 @@ class PlayerActivity :
     runCatching {
       Utils.copyAssets(this@PlayerActivity)
       syncFromUserMpvDirectory()
+      prepareYtdlHook()
       Log.d(TAG, "MPV config and scripts prepared successfully")
     }.onFailure { e ->
       Log.e(TAG, "Error copying MPV config and scripts", e)
@@ -949,6 +951,84 @@ class PlayerActivity :
 
     // Add observer after initialization
     MPVLib.addObserver(playerObserver)
+  }
+
+  /**
+   * Installs the yt-dlp runtime into filesDir/ytdl and writes script-opts/ytdl_hook.conf
+   * pointing at the embedded interpreter — MUST run before MPV init (ytdl_hook reads it
+   * when the script loads).
+   */
+  private fun prepareYtdlHook() {
+    val nativeDir = applicationInfo.nativeLibraryDir
+    val ytdlDir = File(filesDir, "ytdl").apply { mkdirs() }
+    val script = File(ytdlDir, "yt-dlp")
+    if (!script.exists()) {
+      runCatching {
+        assets.open("ytdlp.zip").use { input -> script.outputStream().use { input.copyTo(it) } }
+        // 0600: loaded as data by libytdl.so, never exec()ed (targetSdk 36 SELinux).
+        script.setReadable(true, true)
+        script.setWritable(true, true)
+        script.setExecutable(false, false)
+      }.onFailure { Log.w(TAG, "ytdlp.zip asset missing — yt-dlp disabled", it); return }
+    }
+    // Stdlib zip + lib-dynload + cacert land next to the script on first run.
+    listOf(
+      "python313.zip" to File(ytdlDir, "python313.zip"),
+      "cacert.pem" to File(ytdlDir, "cacert.pem"),
+    ).forEach { (asset, target) ->
+      if (!target.exists()) {
+        runCatching { assets.open(asset).use { input -> target.outputStream().use { input.copyTo(it) } } }
+      }
+    }
+    // Ship the ytdl_hook script (mpv autoloads everything in filesDir/scripts).
+    val scriptsDir = File(filesDir, "scripts").apply { mkdirs() }
+    runCatching {
+      if (!File(scriptsDir, "ytdl_hook.lua").exists()) {
+        assets.open("ytdl_hook.lua").use { input ->
+          File(scriptsDir, "ytdl_hook.lua").outputStream().use { input.copyTo(it) }
+        }
+      }
+    }
+
+    val dynload = File(ytdlDir, "lib-dynload")
+    if (!dynload.exists()) {
+      runCatching {
+        assets.list("lib-dynload")?.forEach { name ->
+          assets.open("lib-dynload/$name").use { input ->
+            File(dynload.apply { mkdirs() }, name).outputStream().use { input.copyTo(it) }
+          }
+        }
+      }
+    }
+
+    // Export env for libytdl.so BEFORE mpv starts (ytdl_hook spawns it on demand).
+    Os.setenv("PYTHONHOME", ytdlDir.path, true)
+    Os.setenv(
+      "PYTHONPATH",
+      listOf(
+        File(ytdlDir, "python313.zip").path,
+        ytdlDir.path,
+        File(ytdlDir, "lib-dynload").path,
+        nativeDir,
+      ).joinToString(":"),
+      true,
+    )
+    Os.setenv("YTDL_SCRIPT", script.path, true)
+    Os.setenv("SSL_CERT_FILE", File(ytdlDir, "cacert.pem").path, true)
+    Os.setenv("PATH", "$nativeDir:${System.getenv("PATH") ?: ""}", true)
+    Os.setenv("LD_LIBRARY_PATH", "$nativeDir:${System.getenv("LD_LIBRARY_PATH") ?: ""}", true)
+
+    // script-opts/ytdl_hook.conf: point the Lua hook at the wrapper.
+    val optsDir = File(filesDir, "script-opts").apply { mkdirs() }
+    File(optsDir, "ytdl_hook.conf").writeText(
+      """
+      |ytdl_path=$nativeDir/libytdl.so
+      |all_formats=yes
+      |force_all_formats=yes
+      |try_ytdl_first=yes
+      """.trimMargin(),
+    )
+    Log.d(TAG, "ytdl_hook prepared: ${script.path}")
   }
 
   /**

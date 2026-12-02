@@ -1,177 +1,90 @@
-![banner](fastlane/metadata/android/en-US/images/featureGraphic.png)
+# TuiMPV
 
-# mpvExtended
-[![Google Play](https://img.shields.io/badge/Google_Play-Install-414141?logo=google-play&logoColor=white)](https://play.google.com/store/apps/details?id=app.adityanarvekar.mpvex&pli=1)
-[![GitHub release (latest SemVer)](https://img.shields.io/github/v/release/marlboro-advance/mpvex.svg?logo=github&label=GitHub&cacheSeconds=3600)](https://github.com/marlboro-advance/mpvex/releases/latest)
-[![GitHub all releases](https://img.shields.io/github/downloads/marlboro-advance/mpvex/total?logo=github&cacheSeconds=3600)](https://github.com/marlboro-advance/mpvex/releases/latest)
-[![Privacy Policy](https://img.shields.io/badge/Privacy%20Policy-View-brightgreen?logo=shield)](https://marlboro-advance.github.io/mpvEx/privacy-policy.html)
+<div align="center">
 
+**Video player cho Android với TuiTube — tìm kiếm và phát YouTube ngay trong player, dựa trên mpv + yt-dlp + FFmpeg.**
 
-**mpvExtended is a fork of [mpv-android](https://github.com/mpv-android/mpv-android), built on the libmpv library. It aims
-to combine the powerful features of mpv with an easy to use interface and additional
-features.**
+`mpv engine` · `TuiTube browse` · `yt-dlp embedded` · `arm64-v8a`
 
-- Simpler and Easier to Use UI
-- Material3 Expressive Design
-- Advanced Configuration and Scripting
-- Enhanced Playback Features
-- Picture-in-Picture (PiP)
-- Background Playback
-- High-Quality Rendering
-- Network Streaming
-- File Management
-- Completely free and open source and without any ads or excessive permissions
-- Media picker with tree and folder view modes
-- External Subtitle support
-- Zoom gesture
-- External Audio support
-- Search Functionality
-- SMB/FTP/WebDAV support
-- Custom Playlist management support
-
-**This project is still in development and is expected to have bugs. Please report any bugs you find in
-the [Issues](https://github.com/marlboro-advance/mpvEx/issues) section.**
-
----
-
-## Installation
-
-### Stable Release
-Download the latest stable version from [Google Play](https://play.google.com/store/apps/details?id=app.adityanarvekar.mpvex&pli=1) or the [GitHub releases page](https://github.com/marlboro-advance/mpvEx/releases).
-
-[![Download Release](https://img.shields.io/badge/Download-Release-blue?style=for-the-badge)](https://github.com/marlboro-advance/mpvEx/releases)
-
-Or you can get the stable releases here
-
-[<img src="https://play.google.com/intl/en_us/badges/static/images/badges/en_badge_web_generic.png" height="75" alt="Get it on Google Play">](https://play.google.com/store/apps/details?id=app.adityanarvekar.mpvex&pli=1)
-[<img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroidButtonGreyBorder_nofont.png" height="50" alt="Get it at IzzyOnDroid">](https://apt.izzysoft.de/packages/app.marlboroadvance.mpvex)
-
-### Preview Builds
-For testing purposes only
-
-[![Download Preview Builds](https://img.shields.io/badge/Download-Preview%20Builds-red?style=for-the-badge)](https://marlboro-advance.github.io/mpvEx/)
-
----
-
-## Showcase
-<div class="image-row" align="center">
-  <img src="/fastlane/metadata/android/en-US/images/phoneScreenshots/player.png" width="98%" />
-</div>
-
-<div class="image-row" align="center" justify-content="space-between">
-  <img src="/fastlane/metadata/android/en-US/images/phoneScreenshots/folderscreen.png" width="23.5%"/>
-  <img src="/fastlane/metadata/android/en-US/images/phoneScreenshots/videoscreen.png" width="23.5%"/>
-  <img src="/fastlane/metadata/android/en-US/images/phoneScreenshots/about.png" width="23.5%"/>
-  <img src="/fastlane/metadata/android/en-US/images/phoneScreenshots/pip.png" width="23.5%"/>
-</div>
-
-<div class="image-row" align="center">
-  <img src="/fastlane/metadata/android/en-US/images/phoneScreenshots/framenavigation.png" width="48.5%" />
-  <img src="/fastlane/metadata/android/en-US/images/phoneScreenshots/chapters.png" width="48.5%" />
 </div>
 
 ---
 
-## Building
+## Tính năng
 
-### Prerequisites
+### Trình phát (mpv core)
+- Engine **mpv** (libmpv) với bộ giải mã **FFmpeg** đầy đủ — phát mọi định dạng video/audio phổ biến
+- Hardware + software decoding, choosing decoder per-session
+- Phụ đề: đa track, delay, cân bằng vị trí, style tùy chỉnh, tải phụ đề online
+- Audio track đa ngôn ngữ, delay, cân bằng âm thanh
+- Tốc độ phát (0.25×–4×), frame stepping, A-B loop, zoom video, aspect ratio
+- Playlist, chia đôi màn hình (PiP), phát nền (background playback)
+- Gesture: vuốt điều chỉnh độ sáng/âm lượng/seek, double-tap seek
+- Giao diện điều khiển tùy biến được (Control Layout Editor — sắp xếp nút theo ý)
 
-- JDK 17
-- Android SDK with build tools 34.0.0+
-- Git (for version information in builds)
+### TuiTube (plugin built-in)
+- **Tìm kiếm YouTube trực tiếp trong app** — mở mpv từ app drawer là thấy giao diện TuiTube
+- Layout 1 cột dành cho điện thoại: danh sách kết quả full-width; chạm vào video là mở **trang chi tiết full-screen** (tiêu đề, kênh, lượt xem, mô tả, video liên quan) — không chia đôi màn hình
+- Nút **toggle TuiTube** trên thanh điều khiển player: bật/tắt bất cứ lúc nào
+- **Tự động mở khi khởi động từ app drawer**; khi mở bằng cách chọn file video thì *không* tự bật
+- Danh mục: Search (có filter sort/type/live), Feed (RSS kênh yêu thích), Yêu thích, Lịch sử — video đã xem tự làm mờ
+- Tab kênh: Videos / Live; infinite scroll (continuation)
+- Ảnh thumbnail có cache (memory LRU + disk)
+- Giao diện **luôn dọc (portrait)** khi overlay mở
 
-### APK Variants
+### yt-dlp embedded (phát YouTube)
+- **CPython 3.13 nhúng** (Chaquopy prebuilt) + **yt-dlp** — không cần root, không cần app ngoài
+- mpv `ytdl_hook` tự gọi qua `libytdl.so` (bridge C nhúng libpython, không exec từ app data — an toàn SELinux, tương thích targetSdk 36)
+- **FFmpeg đã có sẵn trong libmpv** — không cần cài thêm gì
+- Trang cài đặt **yt-dlp**: Cài đặt / Cập nhật / **Stable · Nightly · Master** / Gỡ — như mpvRx
+- Hiển thị phiên bản đang cài và phiên bản mới nhất của từng kênh
 
-The app generates multiple APK variants for different CPU architectures:
+### Khác
+- Streaming mạng: HTTP(S), mạng LAN (SMB/FTP qua Network Streaming), URL trực tiếp
+- Quản lý thư viện: thư mục, danh sách phát, đã xem gần đây
+- Media info chi tiết (MediaInfo)
+- Theme động Material 3, dark/light
+- **arm64-v8a only** — tối ưu cho điện thoại 64-bit hiện đại
 
-- **universal**: Works on all devices (larger size)
-- **arm64-v8a**: Modern 64-bit ARM devices (recommended for most users)
-- **armeabi-v7a**: Older 32-bit ARM devices
-- **x86**: Intel/AMD 32-bit devices
-- **x86_64**: Intel/AMD 64-bit devices
+## Cài đặt
 
----
+Tải APK mới nhất từ [GitHub Releases](https://github.com/memories169/TuiMPV/releases) hoặc từ tab **Actions** của repo (artifact `TuiMPV-release-arm64-v8a-<sha>`, đã ký release).
 
-## Releases
+Yêu cầu: Android 8.0+ (API 26), arm64-v8a.
 
-### Setting Up Release Signing
+## Kiến trúc ngắn
 
-To enable automatic signing for release builds in GitHub Actions, you need to configure the
-following secrets in your GitHub repository:
-
-1. Navigate to your repository on GitHub
-2. Go to **Settings** → **Secrets and variables** → **Actions**
-3. Add the following repository secrets:
-
-| Secret Name              | Description                                          |
-|--------------------------|------------------------------------------------------|
-| `SIGNING_KEYSTORE`       | Base64-encoded keystore file (`.jks` or `.keystore`) |
-| `SIGNING_KEY_ALIAS`      | The alias name used when creating the keystore       |
-| `SIGNING_STORE_PASSWORD` | Password for the keystore file                       |
-| `KEY_PASSWORD`           | Password for the key (can be same as store password) |
-
-#### Encoding Your Keystore
-
-To encode your keystore file to base64:
-
-**Linux/macOS:**
-
-```bash
-base64 -i your-keystore.jks | tr -d '\n' > keystore.txt
+```
+app/src/main/java/dev/tuimpv/tuimpv/
+├── tuitube/            # TuiTube: InnerTube client/parser, browse controller, UI Compose
+│   ├── innertube/      # YouTube InnerTube API (WEB client) + RSS feed
+│   ├── ui/             # TuiTubeApp (list + full-screen detail), thumbnail cache
+│   └── ytdlp/          # YtdlManager: install/update/nightly/master/uninstall
+├── ui/player/          # mpv player: PlayerActivity, controls, sheets, panels
+└── ...
+app/src/main/cpp/       # libytdl.c — CPython embedding bridge (libytdl.so)
+app/src/main/assets/    # ytdl_hook.lua, cacert.pem + runtime (đóng gói lúc build)
 ```
 
-**Windows (PowerShell):**
+Runtime yt-dlp (libpython.so, python313.zip, lib-dynload, ytdlp.zip) được Gradle task `prepareYtdlRuntime` tải và đóng gói vào APK khi build — không commit binary vào git.
 
-```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("your-keystore.jks")) | Out-File -FilePath keystore.txt -NoNewline
-```
+## Credit
 
-Copy the contents of `keystore.txt` and paste it as the value for the `SIGNING_KEYSTORE` secret.
+Dự án này đứng trên vai những dự án mã nguồn mở sau:
 
-### Creating a Release
+| Dự án | Giấy phép | Vai trò |
+|---|---|---|
+| [mpv](https://github.com/mpv-player/mpv) | GPL-2.0+ | Engine phát media |
+| [mpv-android](https://github.com/mpv-android/mpv-android) | AGPL-3.0 | Nền tảng Android ban đầu; kỹ thuật targetSdk 28 cho yt-dlp (PR #58) |
+| [mpvEx](https://github.com/marlboro-advance/mpvex) | Apache-2.0 | Fork gốc — UI, preferences, browser, player controls |
+| [TuiTube](https://github.com/TuiVibe/TuiTube) | GPL-3.0 | Thiết kế plugin TuiTube (InnerTube parser, browse controller, feed) — được port sang Kotlin/Compose |
+| [yt-dlp](https://github.com/yt-dlp/yt-dlp) | Unlicense | Trích xuất stream YouTube |
+| [mpvRx](https://github.com/ANotOk/mpvRx) | AGPL-3.0 | Tham khảo cơ chế nhúng Python/yt-dlp (`libytdl` + `libpython`, chmod 0600, script-opts trước init) — reimplement từ đầu, không copy code |
+| [Chaquopy](https://github.com/chaquo/chaquopy) | MIT | Prebuilt CPython 3.13 cho Android (`com.chaquo.python.target`) |
+| [FFmpeg](https://ffmpeg.org) | LGPL/GPL | Decode media (qua libmpv) |
 
-1. Update `versionCode` and `versionName` in `app/build.gradle.kts`
-2. Commit the changes
-3. Create and push a tag:
-   ```bash
-   git tag -a v1.0.0 -m "Release version 1.0.0"
-   git push origin v1.0.0
-   ```
-4. GitHub Actions will automatically build, sign, and create a draft release
+## Giấy phép
 
-### Creating a Preview Release
+TuiMPV phát hành dưới **GPL-3.0** — xem [LICENSE](LICENSE).
 
-1. Create and push a preview tag:
-   ```bash
-   git tag -a v1.0.0-preview.1 -m "Preview release"
-   git push origin v1.0.0-preview.1
-   ```
-2. GitHub Actions will create a pre-release automatically
-
----
-
-## Acknowledgments
-
-- [mpv-android](https://github.com/mpv-android)
-- [mpvKt](https://github.com/abdallahmehiz/mpvKt)
-- [Next player](https://github.com/anilbeesetti/nextplayer)
-- [Gramophone](https://github.com/FoedusProgramme/Gramophone)
-
----
-
-## Support the Project <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Smilies/Heart%20with%20Ribbon.png" alt="Heart with Ribbon" width="25" height="25" />
-
-If you find mpvExtended useful, consider supporting the development:
-
-[![UPI](https://img.shields.io/badge/UPI-aadiinarvekar@upi-blue?style=for-the-badge&logo=google-pay&logoColor=white)](upi://pay?pa=aadiinarvekar@upi)
-
----
-## Star History <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Star.png" alt="Star" width="25" height="25" />
-
-<a href="https://www.star-history.com/#marlboro-advance/mpvEx&type=date&legend=top-left">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=marlboro-advance/mpvEx&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=marlboro-advance/mpvEx&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=marlboro-advance/mpvEx&type=date&legend=top-left" />
- </picture>
-</a>
+Dự án chứa/nhận ảnh hưởng từ mã GPL (mpv, mpv-android, TuiTube) nên chọn GPL-3.0 là tương thích và bảo đảm tối đa cho người dùng. Các thành phần khác: Apache-2.0 (mpvEx, giữ nguyên NOTICE), MIT (Chaquopy prebuilts), Unlicense (yt-dlp).

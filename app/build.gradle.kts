@@ -14,6 +14,13 @@ android {
   namespace = "dev.tuimpv.tuimpv"
   compileSdk = 37
 
+  externalNativeBuild {
+    // libytdl.so is compiled from app/src/main/cpp/libytdl.c with the NDK.
+    ndkBuild {
+      path("src/main/cpp/Android.mk")
+    }
+  }
+
   defaultConfig {
     applicationId = "dev.tuimpv.tuimpv"
     minSdk = 26
@@ -29,33 +36,89 @@ android {
     buildConfigField("int", "GIT_COUNT", getCommitCount())
   }
 
+  // Single distribution: standard build for arm64-v8a devices only (TuiMPV + bundled
+  // yt-dlp/Python runtime are arm64-only by design).
   flavorDimensions += "distribution"
-
   productFlavors {
     create("standard") {
       dimension = "distribution"
       isDefault = true
       buildConfigField("boolean", "ENABLE_UPDATE_FEATURE", "true")
       buildConfigField("boolean", "SCOPED_STORAGE_ONLY", "false")
-    }
-
-    create("playstore") {
-      dimension = "distribution"
-      versionNameSuffix = "-playstore"
-      buildConfigField("boolean", "ENABLE_UPDATE_FEATURE", "false")
-      buildConfigField("boolean", "SCOPED_STORAGE_ONLY", "true")
-    }
-
-    create("fdroid") {
-      dimension = "distribution"
-      versionNameSuffix = "-fdroid"
-      buildConfigField("boolean", "ENABLE_UPDATE_FEATURE", "false")
-      buildConfigField("boolean", "SCOPED_STORAGE_ONLY", "false")
-
       ndk {
         abiFilters += "arm64-v8a"
       }
     }
+  }
+
+  // Bundles the embedded CPython + yt-dlp runtime into jniLibs/assets at configuration
+  // time (CI has network; gradle task cache keeps it cheap).
+  val prepareYtdlRuntime by tasks.registering {
+    val outJni = layout.buildDirectory.dir("ytdl-runtime/jniLibs/arm64-v8a")
+    val outAssets = layout.buildDirectory.dir("ytdl-runtime/assets")
+    outputs.dir(outJni)
+    outputs.dir(outAssets)
+    doLast {
+      val jniDir = outJni.get().asFile.apply { mkdirs() }
+      val assetsDir = outAssets.get().asFile.apply { mkdirs() }
+      val tmp = layout.buildDirectory.dir("ytdl-runtime/tmp").get().asFile.apply { mkdirs() }
+
+      fun fetch(url: String, dest: File) {
+        if (dest.exists() && dest.length() > 0) return
+        dest.outputStream().use { out ->
+          java.net.URL(url).openStream().use { it.copyTo(out) }
+        }
+      }
+
+      // 1) Chaquopy prebuilt CPython 3.13.9 (arm64-v8a) + stdlib .pyc tree.
+      val arm64Zip = File(tmp, "chaquopy-arm64.zip")
+      fetch("https://repo1.maven.org/maven2/com/chaquo/python/target/3.13.9-0/target-3.13.9-0-arm64-v8a.zip", arm64Zip)
+      val stdlibZip = File(tmp, "chaquopy-stdlib.zip")
+      fetch("https://repo1.maven.org/maven2/com/chaquo/python/target/3.13.9-0/target-3.13.9-0-stdlib-pyc.zip", stdlibZip)
+
+      // libpython3.13.so -> libpython.so (loaded by libytdl.so via dlopen).
+      java.util.zip.ZipFile(arm64Zip).use { z ->
+        z.getInputStream(z.getEntry("jniLibs/arm64-v8a/libpython3.13.so")).use { input ->
+          File(jniDir, "libpython.so").outputStream().use { input.copyTo(it) }
+        }
+        z.getInputStream(z.getEntry("jniLibs/arm64-v8a/libssl_python.so")).use { input ->
+          File(jniDir, "libssl_python.so").outputStream().use { input.copyTo(it) }
+        }
+        z.getInputStream(z.getEntry("jniLibs/arm64-v8a/libcrypto_python.so")).use { input ->
+          File(jniDir, "libcrypto_python.so").outputStream().use { input.copyTo(it) }
+        }
+        // lib-dynload extension modules next to the stdlib.
+        val dynloadDir = File(assetsDir, "lib-dynload").apply { mkdirs() }
+        z.entries().asSequence().filter { it.name.startsWith("lib-dynload/arm64-v8a/") && !it.isDirectory }.forEach { e ->
+          File(dynloadDir, File(e.name).name).outputStream().use { out ->
+            z.getInputStream(e).use { it.copyTo(out) }
+          }
+        }
+      }
+
+      // 2) Stdlib as python313.zip (zipimport-friendly, exactly what PYTHONPATH expects).
+      java.util.zip.ZipOutputStream(File(assetsDir, "python313.zip").outputStream()).use { out ->
+        java.util.zip.ZipFile(stdlibZip).use { z ->
+          z.entries().asSequence().filter { !it.isDirectory }.forEach { e ->
+            val entry = java.util.zip.ZipEntry(e.name)
+            out.putNextEntry(entry)
+            z.getInputStream(e).use { it.copyTo(out) }
+            out.closeEntry()
+          }
+        }
+      }
+
+      // 3) yt-dlp zipimport script as an asset (installed to filesDir on first run).
+      val ytdlpScript = File(tmp, "yt-dlp")
+      fetch("https://github.com/yt-dlp/yt-dlp/releases/download/2026.11.23/yt-dlp", ytdlpScript)
+      ytdlpScript.copyTo(File(assetsDir, "ytdlp.zip"), overwrite = true)
+    }
+  }
+
+  // libytdl.so itself is built by externalNativeBuild (ndkBuild) below; make it wait
+  // until the runtime assets/libs are prepared.
+  tasks.matching { it.name.startsWith("externalNativeBuild") || it.name.contains("ConfigureCMake") || it.name.startsWith("buildCMake") }.configureEach {
+    dependsOn(prepareYtdlRuntime)
   }
 
   dependenciesInfo {
@@ -67,7 +130,7 @@ android {
     abi {
       isEnable = true
       reset()
-      include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+      include("arm64-v8a")
       isUniversalApk = true
     }
   }
@@ -147,11 +210,24 @@ android {
 }
 
 androidComponents {
+  onVariants { variant ->
+    if (variant.name == "standard") {
+      // Package the generated yt-dlp runtime libs + assets.
+      variant.packaging.jniLibs.pickFirsts.add("**/libpython.so")
+      variant.sources.jniLibs?.addStaticDirectory(
+        layout.buildDirectory.dir("ytdl-runtime/jniLibs")
+      )
+      variant.sources.assets?.addStaticDirectory(
+        layout.buildDirectory.dir("ytdl-runtime/assets")
+      )
+      variant.externalNativeBuildTaskProvider?.let {
+        it.dependsOn(prepareYtdlRuntime)
+      }
+    }
+  }
+
   val abiCodes = mapOf(
-    "armeabi-v7a" to 1,
-    "arm64-v8a" to 2,
-    "x86" to 3,
-    "x86_64" to 4
+    "arm64-v8a" to 2
   )
 
   onVariants { variant ->

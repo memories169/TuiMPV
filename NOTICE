@@ -1,0 +1,11 @@
+TuiMPV
+Copyright (C) 2026 TuiMPV contributors
+
+This product includes software developed as part of the mpvEx project
+(https://github.com/marlboro-advance/mpvex), licensed under the Apache License 2.0.
+Modifications and additions are licensed under GPL-3.0 (see LICENSE).
+
+Bundled components:
+- yt-dlp (https://github.com/yt-dlp/yt-dlp) — Unlicense
+- CPython 3.13 Android prebuilts from Chaquopy (https://github.com/chaquo/chaquopy) — MIT
+- libmpv + FFmpeg shared libraries from the mpv-android AAR — GPL-2.0+

@@ -1,0 +1,100 @@
+# DEPLOY.md — TuiMPV
+
+> Source of truth for project structure, deploy steps and changelog.
+> Agents: read this before touching anything; update it after any change (see [AGENTS.md](AGENTS.md)).
+
+---
+
+## 1. What this is
+
+TuiMPV = **mpv player cho Android + TuiTube built-in** (tìm kiếm/phát YouTube) với **yt-dlp + FFmpeg nhúng**.
+Fork từ [mpvEx](https://github.com/marlboro-advance/mpvex) (Apache-2.0), port [TuiTube](https://github.com/TuiVibe/TuiTube) (GPL-3.0) sang Kotlin/Compose.
+
+- Package: `dev.tuimpv.tuimpv` — app name **TuiMPV**
+- Min/target/compile SDK: 26 / 36 / 37 — **arm64-v8a only**, 1 flavour (`standard`)
+- License: GPL-3.0 (LICENSE + NOTICE)
+
+## 2. Structure
+
+```
+.github/workflows/ci.yml        # Build + test + sign + upload APK (GitHub Actions — duy nhất)
+app/build.gradle.kts            # Flavour standard (arm64), splits, signing từ env, prepareYtdlRuntime
+app/src/main/cpp/
+  libytdl.c                     # Bridge C: dlopen libpython3.13.so → Py_BytesMain (yt-dlp runner)
+  Android.mk                    # ndkBuild cho libytdl.so
+app/src/main/assets/
+  ytdl_hook.lua                 # Script mpv (bản chuẩn upstream) — cài vào filesDir/scripts lúc chạy
+  cacert.pem                    # SSL certs cho yt-dlp
+  (python313.zip, lib-dynload/, ytdlp.zip — tạo lúc BUILD bởi prepareYtdlRuntime, không commit)
+app/src/main/java/dev/tuimpv/tuimpv/
+  MainActivity.kt               # Navigator (Navigation3) + TuiTube auto-open khi launch từ app drawer
+  tuitube/                      # ← plugin TuiTube
+    TuiBrowseController.kt      # Logic browse: search/browse/next/channel/favorites/history/feed, nav-stack
+    TuiBrowseState.kt           # State UI (list, detail, filter, continuation…)
+    TuiTubePreferences.kt       # Preference keys tuitube_*
+    TuiTubeModule.kt            # Factory singleton controller
+    innertube/                  # InnerTubeClient (WEB), InnerTubeParser, RssFeed, YouTubeUrlParser, params
+    model/ storage/ util/       # Models, favorites/history JSON store, generation counters
+    ui/
+      TuiTubeUi.kt              # Compose: list full-width + DETAIL FULL-SCREEN thay thế list (không split)
+      TuiThumbnailCache.kt      # LRU + disk cache
+  ui/player/
+    PlayerActivity.kt           # setupMPV + prepareYtdlHook (env + script-opts TRƯỚC init) + toggle overlay
+    controls/PlayerSheets.kt    # Sheets.TuiTube → TuiTubeOverlay
+    controls/TuiTubeOverlay.kt  # Overlay + ép PORTRAIT (khôi phục hướng khi đóng)
+  preferences/PlayerButton.kt   # PlayerButton.TUITUBE (icon OndemandVideo)
+  tuitube/ytdlp/
+    YtdlManager.kt              # install/update/uninstall; channel Stable|Nightly|Master (GitHub releases)
+    YtdlpSettingsSection.kt     # UI cài đặt yt-dlp
+  ui/preferences/TuiTubePreferencesScreen.kt  # Màn "TuiTube & yt-dlp" trong Settings
+```
+
+## 3. Build & deploy
+
+1. **Build chỉ chạy qua GitHub Actions** — push lên `main` là CI tự chạy:
+   compile → unit test → assemble debug/release → upload artifacts `TuiMPV-{debug,release}-arm64-v8a-<sha>` (+ universal).
+2. **Ký release**: CI khôi phục keystore từ secret `ANDROID_SIGNING_KEY_BASE64` vào `app/keystore/tuimpv-release.p12`, env `KEYSTORE_FILE/KEYSTORE_PASSWORD/KEY_ALIAS/KEY_PASSWORD` được đọc trong `app/build.gradle.kts` → APK release được ký thật. Không có secret → fallback `release-unsigned`.
+3. Không build local; không commit keystore/binary runtime (`app/keystore/` đã gitignore).
+
+## 4. yt-dlp runtime (đóng gói lúc build)
+
+- Gradle task **`prepareYtdlRuntime`** (chạy trước externalNativeBuild):
+  - Tải Chaquopy `target-3.13.9-0-arm64-v8a.zip` + `stdlib-pyc.zip` (Maven Central)
+  - `libpython3.13.so` → đổi tên `libpython.so` (+ `libssl_python.so`, `libcrypto_python.so`) → `build/ytdl-runtime/jniLibs/arm64-v8a`
+  - Gộp stdlib .pyc thành `python313.zip`, trích `lib-dynload/` → `build/ytdl-runtime/assets`
+  - Tải yt-dlp zipimport (stable 2026.11.23) → assets `ytdlp.zip`
+- `Android.mk` (ndkBuild) biên dịch `libytdl.so` từ `libytdl.c` — được `externalNativeBuildTaskProvider` đảm bảo chạy sau `prepareYtdlRuntime`.
+- Lúc chạy: `PlayerActivity.prepareYtdlHook()` cài `yt-dlp`, `python313.zip`, `lib-dynload`, `cacert.pem`, `ytdl_hook.lua` vào `filesDir`, set env (`PYTHONHOME`, `PYTHONPATH`, `YTDL_SCRIPT`, `SSL_CERT_FILE`, PATH/LD_LIBRARY_PATH) và ghi `script-opts/ytdl_hook.conf` (`ytdl_path=<nativeLibDir>/libytdl.so`, `all_formats=yes`…) **trước** `player.initialize()`.
+- yt-dlp script luôn chmod **0600** — libytdl dlopen libpython chạy `Py_BytesMain`, không bao giờ exec từ app data (targetSdk 36/SELinux).
+- Update/đổi kênh (Stable/Nightly/Master) trong Settings → "TuiTube & yt-dlp" → `YtdlManager` tải script mới về `filesDir/ytdl`, ghi `ytdl_version.txt`.
+
+## 5. TuiTube flow (quan trọng)
+
+- **Auto-open**: chỉ khi `intent.action == null || ACTION_MAIN` (app drawer) và `tuitube_enabled` + `tuitube_auto_open` bật — mở file video thì KHÔNG tự mở.
+- **Layout điện thoại**: list 1 cột full-width; chạm video → **trang chi tiết full-screen thay thế list** (Back quay lại list giữ selection/scroll/filter qua `TuiNavEntry`, cap 16).
+- **Portrait**: overlay TuiTube luôn ép dọc (MainActivity + TuiTubeOverlay), đóng thì trả hướng cũ.
+- **Nút toggle**: `PlayerButton.TUITUBE` → `Sheets.TuiTube` → `TuiTubeOverlay`; thêm nút này vào layout điều khiển (Control Layout Editor) để hiện.
+- Phát video: URL watch → `PlayerActivity` (ACTION_VIEW) → mpv `ytdl_hook` tự giải qua libytdl.
+- InnerTube client là **WEB** client (ANDROID bị 400) — header Origin/Referer/UA phải giữ nguyên như `InnerTubeClient`.
+
+## 6. Ký hiệu commit/PR
+
+- Commit ngắn, kiểu `feat(tuitube): …` / `fix(player): …` / `refactor: …`.
+- CI đỏ thì ưu tiên đọc log Actions (`e: file:…` là lỗi Kotlin) và sửa trước khi thêm tính năng.
+
+## 7. Changelog
+
+### §7.1 — Đổi tên package/app
+`app.marlboroadvance.mpvex` → `dev.tuimpv.tuimpv`, app name TuiMPV; theme/DB (`TuiMpvDatabase`, `tuimpv.db`), workflows đổi tên artifacts. Gotcha: Room schema dir `app/schemas/dev.tuimpv.tuimpv.database.TuiMpvDatabase` phải khớp class; AAR `mpv-android` vẫn giữ package `is.xyz.mpv` (không đổi).
+
+### §7.2 — TuiTube UI + auto-open + portrait
+List/detail full-screen; auto-open chuyển sang MainActivity (điều kiện ACTION_MAIN); overlay ép portrait ở cả MainActivity lẫn TuiTubeOverlay (khôi phục hướng cũ khi đóng). Gotcha: `TuiTubePreferences` inject qua Koin (`by inject()`), không dùng `GlobalContext` trong composable.
+
+### §7.3 — yt-dlp manager + Settings
+`YtdlManager` (install/update/uninstall, Stable|Nightly|Master), `YtdlpSettingsSection` trong màn `TuiTubePreferencesScreen`. Gotcha: script chmod 0600, mọi thao tác trong `Dispatchers.IO`, state qua `StateFlow`.
+
+### §7.4 — arm64-only, GPL-3.0, docs
+Bỏ flavours playstore/fdroid, splits chỉ arm64-v8a; LICENSE Apache-2.0 → GPL-3.0 + NOTICE; README/AGENTS.md riêng cho TuiMPV.
+
+### §7.5 — yt-dlp runtime packaging
+`prepareYtdlRuntime` (Gradle) tải Chaquopy + yt-dlp lúc build, đóng gói vào jniLibs/assets; `libytdl.c` + `Android.mk` build qua ndkBuild; `prepareYtdlHook()` cài runtime + env + script-opts trước MPV init; ship `ytdl_hook.lua` trong assets. Gotcha: `externalNativeBuildTaskProvider` phải `dependsOn(prepareYtdlRuntime)`; `useLegacyPackaging = true` để lib .so chạy từ APK.
