@@ -17,7 +17,10 @@ import dev.tuimpv.tuimpv.tuitube.model.TuiViewMode
 import dev.tuimpv.tuimpv.tuitube.storage.TuiLibraryStore
 import dev.tuimpv.tuimpv.tuitube.util.TuiGenerations
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -177,7 +180,7 @@ class TuiBrowseController(
     detailJob?.cancel()
     detailJob =
       scope.launch {
-        val result = runCatching { client.next(item.id) }.getOrNull()
+        val result = withContext(Dispatchers.IO) { runCatching { client.next(item.id) }.getOrNull() }
         if (result == null || generations.isDetailStale(gen)) return@launch
         val merged = result.details
         _state.update { state ->
@@ -221,7 +224,7 @@ class TuiBrowseController(
     listJob?.cancel()
     listJob =
       scope.launch {
-        val result = runCatching { client.next(videoId) }.getOrNull()
+        val result = withContext(Dispatchers.IO) { runCatching { client.next(videoId) }.getOrNull() }
         if (result == null) {
           failList(gen, "Không tải được video")
           return@launch
@@ -300,7 +303,7 @@ class TuiBrowseController(
   }
 
   private fun recordWatch(item: TuiMediaItem) {
-    val history = store.loadHistory().toMutableList()
+    val history = runBlocking { withContext(Dispatchers.IO) { store.loadHistory() } }.toMutableList()
     val already = history.any { it.videoId == item.id }
     _state.update { state ->
       val items = state.list.items.map { if (it.id == item.id) it.copy(watched = true) else it }
@@ -348,7 +351,7 @@ class TuiBrowseController(
 
   fun showFavorites() {
     pushNav(_state.value.mode.toNavMode())
-    val favorites = store.loadFavorites()
+    val favorites = runBlocking { withContext(Dispatchers.IO) { store.loadFavorites() } }
     val items =
       favorites.map { favorite ->
         TuiMediaItem(
@@ -376,7 +379,7 @@ class TuiBrowseController(
   fun showHistory() {
     pushNav(_state.value.mode.toNavMode())
     val items =
-      store.loadHistory().map { entry ->
+      runBlocking { withContext(Dispatchers.IO) { store.loadHistory() } }.map { entry ->
         TuiMediaItem(
           kind = TuiItemKind.VIDEO,
           id = entry.videoId,
@@ -403,7 +406,7 @@ class TuiBrowseController(
   }
 
   fun showFeed() {
-    val favorites = store.loadFavorites()
+    val favorites = runBlocking { withContext(Dispatchers.IO) { store.loadFavorites() } }
     if (favorites.isEmpty()) {
       _state.update { it.copy(status = "Hãy thêm kênh yêu thích trước khi xem Feed") }
       return
@@ -554,7 +557,8 @@ class TuiBrowseController(
     listJob =
       scope.launch {
         try {
-          block(gen)
+          // Network on main thread throws NetworkOnMainThreadException — always IO here.
+          withContext(Dispatchers.IO) { block(gen) }
         } catch (error: Exception) {
           if (!generations.isListStale(gen)) failList(gen, error.message ?: "Lỗi mạng")
         }

@@ -18,7 +18,8 @@ class TuiTubePreferences(
    * Open TuiTube automatically when mpv is started from the app drawer (launcher icon).
    * Never applied when mpv is started from a video file / share intent.
    */
-  val autoOpenOnLaunch = preferenceStore.getBoolean("tuitube_auto_open", true)
+  // Default OFF — user opts in via Settings → TuiTube & yt-dlp.
+  val autoOpenOnLaunch = preferenceStore.getBoolean("tuitube_auto_open", false)
 
   /** Friendly target like `1080p60`, `1440p`, `2160p60av1`, or a raw yt-dlp selector. */
   val videoFormat = preferenceStore.getString("tuitube_video_format", "1080p60")
