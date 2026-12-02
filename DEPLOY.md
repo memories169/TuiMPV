@@ -133,4 +133,7 @@ Bỏ flavours playstore/fdroid, splits chỉ arm64-v8a; LICENSE Apache-2.0 → G
 - **Channel không hiện video**: payload browse dùng `richGridRenderer` (grid tab Video) — key này không có trong generic-keys của `walkObject` → không descend. Fix: thêm `"richGridRenderer"` vào list. Gotcha: verify bằng payload thật (browse UCBR8… → 30 video).
 - **Feed infinite scroll**: `showFeed` gộp toàn bộ + cache `feedCache`, page 20 item; `continuationToken = "feed:<offset>"`, `loadNextPage` FEED-case lấy tiếp từ cache (không gọi mạng lại).
 
+### §7.12 — Back key trong TuiTube
+- Back giữa chừng thoát app vì `TuiTubeApp` không chặn back — system back đi thẳng vào Activity. Fix: `BackHandler` trong `TuiTubeApp`: `controller.navigateBack()` pop stack; chỉ khi ở root (navStack rỗng + không detail) mới gọi `onClose()` đóng overlay. Gotcha: `canGoBack()` đã có sẵn, tái sử dụng.
+
 
