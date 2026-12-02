@@ -114,8 +114,15 @@ object YtdlManager {
       script.setWritable(true, true)
       script.setExecutable(false, false)
 
-      copyAssetIfNeeded(context, "ytdl/$PYTHON_STDLIB_ZIP", File(dir, PYTHON_STDLIB_ZIP))
+      copyAssetIfNeeded(context, PYTHON_STDLIB_ZIP, File(dir, PYTHON_STDLIB_ZIP))
       copyAssetIfNeeded(context, "cacert.pem", File(dir, "cacert.pem"))
+      // lib-dynload extension modules sit at assets/lib-dynload/*.
+      runCatching {
+        val dynload = File(dir, "lib-dynload").apply { mkdirs() }
+        context.assets.list("lib-dynload")?.forEach { name ->
+          copyAssetIfNeeded(context, "lib-dynload/$name", File(dynload, name))
+        }
+      }
 
       File(dir, VERSION_FILE).writeText(tag)
       File(dir, "$VERSION_FILE.channel").writeText(channel.label)
@@ -144,7 +151,7 @@ object YtdlManager {
     val native = context.applicationInfo.nativeLibraryDir
     return File(native, YTDL_WRAPPER).exists() &&
       (File(native, PYTHON_LIB).exists() || File(dir, PYTHON_LIB).exists()) &&
-      (File(dir, PYTHON_STDLIB_ZIP).exists() || assetExists(context, "ytdl/$PYTHON_STDLIB_ZIP"))
+      (File(dir, PYTHON_STDLIB_ZIP).exists() || assetExists(context, PYTHON_STDLIB_ZIP))
   }
 
   private fun assetExists(context: Context, path: String): Boolean =

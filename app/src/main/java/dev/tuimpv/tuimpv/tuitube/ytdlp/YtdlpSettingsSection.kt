@@ -45,7 +45,8 @@ fun YtdlpSettingsSection(modifier: Modifier = Modifier) {
 
   Column(modifier = modifier.fillMaxWidth().padding(vertical = 8.dp)) {
     Text("yt-dlp", style = MaterialTheme.typography.titleMedium)
-    val runtimeOk = YtdlManager.runtimeOk(context)
+    // Recompute AFTER install/update finishes (state change) — runtimeOk reads disk state.
+    val runtimeOk = remember(state) { YtdlManager.runtimeOk(context) }
     Text(
       text = when (val s = state) {
         is YtdlManager.State.Installed ->
