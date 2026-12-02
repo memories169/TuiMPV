@@ -115,4 +115,10 @@ Bỏ flavours playstore/fdroid, splits chỉ arm64-v8a; LICENSE Apache-2.0 → G
 - **Auto-open mặc định TẮT** (`tuitube_auto_open`, false) + toggle trong Settings → TuiTube & yt-dlp.
 - **Menu play (FAB) thêm mục 4 "Open YouTube"** (FileSystem + RecentlyPlayed): đọc `CompositionLocal.current` trong `onClick` là lỗi compile (getter @Composable) → `rememberTuiTubeLauncher()` hoist vào composition. Gotcha: mọi `xxx.current` phải nằm trong composable scope.
 
+### §7.8 — Crash khi play + Open YouTube + libytdl exec
+- **SIGABRT RenderThread khi play (fdsan)**: libmpv double-close fd trên Android 14/15 → shim `libfdsanfix.so` (constructor hạ `android_fdsan_set_error_level(0)` qua dlsym), `System.loadLibrary("fdsanfix")` trước `player.initialize()`.
+- **ytdl "Subprocess failed: init/not found"**: ytdl_hook exec()s `ytdl_path` — shared .so không chạy được; `libytdl` giờ là **PIE executable** (ET_DYN + PT_INTERP) build bằng NDK clang **trong** `prepareYtdlRuntime` vì AGP ndkBuild không đóng gói BUILD_EXECUTABLE. Gotcha: `.so` suffix chỉ để vào nativeLibraryDir.
+- **Open YouTube không phản hồi**: `LocalTuiTubeLauncher` provided sau `Navigator()` → không thấy ở screen con; đưa provider ra ngoài + thêm mục vào home-tab FAB. Gotcha: provider phải wrap toàn bộ Navigator.
+- Refactor build.gradle.kts một lần làm rơi 2 block (sourceSets dirs + dependsOn) → APK thiếu runtime mà build vẫn xanh. Gotcha: sau mỗi lần sửa build script, verify lại task list trong log CI.
+
 
