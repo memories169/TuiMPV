@@ -155,8 +155,8 @@ android {
   tasks.matching { it.name.startsWith("mergeStandard") || it.name.startsWith("packageStandard") }
     .configureEach { dependsOn(exportYtdlExecutable) }
   // Ordering: export copies the exec only AFTER ndkBuild produced it.
-  val ndkBuildTasks = tasks.matching { it.name.startsWith("buildNdkBuild") }
-  exportYtdlExecutable.configureEach { mustRunAfter(ndkBuildTasks) }
+  val ndkBuildTasks = project.tasks.matching { it.name.startsWith("buildNdkBuild") }
+  exportYtdlExecutable.configureEach { task -> task.mustRunAfter(ndkBuildTasks) }
 
   // Generated yt-dlp runtime feeds the standard variant: jniLibs + assets source dirs
   // point into build/ytdl-runtime; the packaging task runs before any native/asset merge.
