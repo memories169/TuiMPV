@@ -126,4 +126,7 @@ Bỏ flavours playstore/fdroid, splits chỉ arm64-v8a; LICENSE Apache-2.0 → G
 - **About**: xoá section Donate (Ko-fi/PayPal/UPI) + imports icon thừa.
 - **Search/browse**: bỏ nút "Tải thêm" — `snapshotFlow` theo dõi item cuối trong `LazyColumn`, chạm gần đáy (còn ≤3 item) là tự `loadNextPage`, footer chỉ còn spinner.
 
+### §7.10 — Bottom nav TuiTube to hơn, dàn đều
+- 3 tab Yêu thích/Feed/Lịch sử chuyển từ `TextButton` sang `TuiBottomNavItem` (icon 24dp + label, cột căn giữa): `weight(1f)` + `SpaceEvenly` dàn hết thanh, kích thước chạm to hơn. Gotcha: giữ `labelSmall→labelMedium` cho dễ đọc trên mobile.
+
 
