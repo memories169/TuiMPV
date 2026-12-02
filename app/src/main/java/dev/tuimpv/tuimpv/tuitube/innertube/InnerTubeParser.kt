@@ -245,6 +245,8 @@ object InnerTubeParser {
       return
     }
 
+    // Search result artist/official channel card → a tappable CHANNEL row (PC parity).
+    obj.obj("officialCardViewModel")?.let { acc.items.add(parseOfficialCard(it)); return }
     obj.obj("videoRenderer")?.let { acc.items.add(parseVideo(it)); return }
     obj.obj("channelRenderer")?.let { acc.items.add(parseChannel(it)); return }
     obj.obj("playlistRenderer")?.let { acc.items.add(parsePlaylist(it)); return }
@@ -404,6 +406,29 @@ object InnerTubeParser {
   }
 
   // ---------------------------------------------------------------- lockupViewModel
+
+  /** Search official artist/channel card: header.pageHeaderViewModel.title + onTap browseId. */
+  private fun parseOfficialCard(obj: JsonObject): TuiMediaItem {
+    val tap =
+      obj
+        .path("header", "pageHeaderViewModel", "title", "dynamicTextViewModel", "rendererContext", "commandContext", "onTap")
+        ?.obj("innertubeCommand")
+        ?: obj.path("header", "pageHeaderViewModel", "image", "contentPreviewImageViewModel", "rendererContext", "commandContext", "onTap")
+          ?.obj("innertubeCommand")
+    val channelId = tap?.obj("browseEndpoint")?.str("browseId") ?: return TuiMediaItem()
+    val title =
+      obj
+        .path("header", "pageHeaderViewModel", "title", "dynamicTextViewModel", "text")
+        ?.let { textOf(it) }
+        ?: ""
+    return TuiMediaItem(
+      kind = TuiItemKind.CHANNEL,
+      id = channelId,
+      title = title,
+      author = title,
+      authorId = channelId,
+    )
+  }
 
   private fun parseLockup(obj: JsonObject): TuiMediaItem {
     val contentType = obj.str("contentType") ?: ""
