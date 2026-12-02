@@ -16,7 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import org.koin.core.context.GlobalContext
+import org.koin.compose.koinInject
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -70,7 +70,7 @@ object TuiTubePreferencesScreen : Screen {
         }
         item {
           PreferenceCard {
-            val prefs = GlobalContext.get().koin.get<dev.tuimpv.tuimpv.tuitube.TuiTubePreferences>()
+            val prefs = koinInject<dev.tuimpv.tuimpv.tuitube.TuiTubePreferences>()
             var autoOpen by remember { mutableStateOf(prefs.autoOpenOnLaunch.get()) }
             androidx.compose.material3.ListItem(
               headlineContent = { Text("Mở TuiTube khi khởi động app") },
