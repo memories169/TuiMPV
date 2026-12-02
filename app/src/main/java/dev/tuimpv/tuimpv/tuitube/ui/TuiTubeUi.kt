@@ -58,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
@@ -266,30 +267,52 @@ fun TuiTubeApp(
         )
       }
 
-      // ---- bottom navigation row
+      // ---- bottom navigation row: 3 equal-weight tabs spanning the full width
       Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
           .fillMaxWidth()
-          .padding(bottom = 4.dp),
+          .padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
       ) {
-        TextButton(onClick = controller::showFavorites) {
-          Icon(Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.size(16.dp))
-          Spacer(Modifier.width(4.dp))
-          Text("Yêu thích", style = MaterialTheme.typography.labelSmall)
-        }
-        TextButton(onClick = controller::showFeed) {
-          Icon(Icons.Filled.Subscriptions, contentDescription = null, modifier = Modifier.size(16.dp))
-          Spacer(Modifier.width(4.dp))
-          Text("Feed", style = MaterialTheme.typography.labelSmall)
-        }
-        TextButton(onClick = controller::showHistory) {
-          Icon(Icons.Filled.History, contentDescription = null, modifier = Modifier.size(16.dp))
-          Spacer(Modifier.width(4.dp))
-          Text("Lịch sử", style = MaterialTheme.typography.labelSmall)
-        }
+        TuiBottomNavItem(
+          label = "Yêu thích",
+          icon = Icons.Filled.Favorite,
+          onClick = controller::showFavorites,
+          modifier = Modifier.weight(1f),
+        )
+        TuiBottomNavItem(
+          label = "Feed",
+          icon = Icons.Filled.Subscriptions,
+          onClick = controller::showFeed,
+          modifier = Modifier.weight(1f),
+        )
+        TuiBottomNavItem(
+          label = "Lịch sử",
+          icon = Icons.Filled.History,
+          onClick = controller::showHistory,
+          modifier = Modifier.weight(1f),
+        )
       }
     }
+  }
+}
+
+/** Bottom-nav tab: bigger touch target, icon over label, centered. */
+@Composable
+private fun TuiBottomNavItem(
+  label: String,
+  icon: ImageVector,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Column(
+    modifier = modifier.clickable(onClick = onClick).padding(vertical = 6.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.Center,
+  ) {
+    Icon(icon, contentDescription = label, modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
+    Text(label, style = MaterialTheme.typography.labelMedium)
   }
 }
 
