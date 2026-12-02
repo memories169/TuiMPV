@@ -129,4 +129,8 @@ Bỏ flavours playstore/fdroid, splits chỉ arm64-v8a; LICENSE Apache-2.0 → G
 ### §7.10 — Bottom nav TuiTube to hơn, dàn đều
 - 3 tab Yêu thích/Feed/Lịch sử chuyển từ `TextButton` sang `TuiBottomNavItem` (icon 24dp + label, cột căn giữa): `weight(1f)` + `SpaceEvenly` dàn hết thanh, kích thước chạm to hơn. Gotcha: giữ `labelSmall→labelMedium` cho dễ đọc trên mobile.
 
+### §7.11 — Channel videos + feed infinite scroll
+- **Channel không hiện video**: payload browse dùng `richGridRenderer` (grid tab Video) — key này không có trong generic-keys của `walkObject` → không descend. Fix: thêm `"richGridRenderer"` vào list. Gotcha: verify bằng payload thật (browse UCBR8… → 30 video).
+- **Feed infinite scroll**: `showFeed` gộp toàn bộ + cache `feedCache`, page 20 item; `continuationToken = "feed:<offset>"`, `loadNextPage` FEED-case lấy tiếp từ cache (không gọi mạng lại).
+
 
