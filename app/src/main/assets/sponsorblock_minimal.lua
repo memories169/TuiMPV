@@ -56,17 +56,23 @@ for str in string.gmatch(string.lower(options.categories), "([^;]+)") do
 	categories[#categories + 1] = str
 end
 
+local lastPos = nil
+
 function skip_ads(name,pos)
 	if pos then
+		-- Manual seek backwards → re-arm skipping for segments already passed.
+		if lastPos and pos < lastPos - 1 then
+			for _, i in pairs(ranges) do i.skipped = nil end
+		end
+		lastPos = pos
 		for _, i in pairs(ranges) do
 			v = i.segment[2]
-			if i.segment[1] <= pos and v > pos then
-				--this message may sometimes be wrong
-				--it only seems to be a visual thing though
-				mp.osd_message(("[sponsorblock] skipping forward %ds"):format(math.floor(v-mp.get_property("time-pos"))))
-				--need to do the +0.01 otherwise mpv will start spamming skip sometimes
-				--example: https://www.youtube.com/watch?v=4ypMJzeNooo
-				mp.set_property("time-pos",v+0.01)
+			-- skipped guard: non-exact seeks can land back inside the segment and loop forever.
+			if not i.skipped and i.segment[1] <= pos and v > pos then
+				i.skipped = true
+				mp.osd_message(("[sponsorblock] skipping forward %ds"):format(math.floor(v-pos)))
+				-- absolute+exact: plain set_property clamps to keyframes and re-enters the segment.
+				mp.commandv("seek", math.floor(v * 1000) / 1000 + 0.05, "absolute+exact")
 				return
 			end
 		end
@@ -192,6 +198,7 @@ function end_file()
 	if not ON then return end
 	mp.unobserve_property(skip_ads)
 	ranges = nil
+	lastPos = nil
 	ON = false
 end
 

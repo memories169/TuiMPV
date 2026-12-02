@@ -994,10 +994,11 @@ class PlayerActivity :
         }
       }
       // SponsorBlock minimal plugin: skips sponsored segments via sponsor.ajay.app.
-      if (!File(scriptsDir, "sponsorblock_minimal.lua").exists()) {
-        assets.open("sponsorblock_minimal.lua").use { input ->
-          File(scriptsDir, "sponsorblock_minimal.lua").outputStream().use { input.copyTo(it) }
-        }
+      // Overwrite when size differs so plugin updates actually reach existing installs.
+      val sbFile = File(scriptsDir, "sponsorblock_minimal.lua")
+      val sbAsset = assets.open("sponsorblock_minimal.lua").use { it.readBytes() }
+      if (!sbFile.exists() || sbFile.length() != sbAsset.size.toLong()) {
+        sbFile.writeBytes(sbAsset)
       }
     }
 
