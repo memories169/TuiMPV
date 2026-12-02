@@ -944,6 +944,11 @@ class PlayerActivity :
       Log.e(TAG, "Error copying MPV config and scripts", e)
     }
 
+    // Load the fdsan shim BEFORE libmpv loads: libmpv double-closes an fd on Android 14/15
+    // (RenderThread SIGABRT during start-file); the shim downgrades fdsan to warn-only.
+    runCatching { System.loadLibrary("fdsanfix") }
+      .onFailure { Log.w(TAG, "fdsanfix not loaded", it) }
+
     // NOW initialize MPV - it will find and load the scripts we just copied
     player.initialize(filesDir.path, cacheDir.path)
     mpvInitialized = true
@@ -965,7 +970,7 @@ class PlayerActivity :
     if (!script.exists()) {
       runCatching {
         assets.open("ytdlp.zip").use { input -> script.outputStream().use { input.copyTo(it) } }
-        // 0600: loaded as data by libytdl.so, never exec()ed (targetSdk 36 SELinux).
+        // 0600: read as data by the libytdl bridge (the exec'd binary lives in nativeLibraryDir).
         script.setReadable(true, true)
         script.setWritable(true, true)
         script.setExecutable(false, false)
