@@ -1,5 +1,4 @@
 import com.android.build.api.variant.FilterConfiguration
-import java.net.URL
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
@@ -67,11 +66,12 @@ android {
       val assetsDir = outAssets.get().asFile.apply { mkdirs() }
       val tmp = layout.buildDirectory.dir("ytdl-runtime/tmp").get().asFile.apply { mkdirs() }
 
+      // curl is always present on CI runners; avoids kotlin-dsl import restrictions.
       fun fetch(url: String, dest: File) {
         if (dest.exists() && dest.length() > 0) return
-        dest.outputStream().use { out ->
-          java.net.URL(url).openStream().use { it.copyTo(out) }
-        }
+        val rc = ProcessBuilder("curl", "-fsSL", "--retry", "3", "-o", dest.absolutePath, url)
+          .inheritIO().start().waitFor()
+        if (rc != 0) throw GradleException("download failed (rc=$rc): $url")
       }
 
       // 1) Chaquopy prebuilt CPython 3.13.9 (arm64-v8a) + stdlib .pyc tree.
@@ -126,11 +126,10 @@ android {
 
   // Generated yt-dlp runtime feeds the standard variant: jniLibs + assets source dirs
   // point into build/ytdl-runtime; the packaging task runs before any native/asset merge.
-  sourceSets {
-    getByName("main") {
-      jniLibs.srcDir(layout.buildDirectory.dir("ytdl-runtime/jniLibs"))
-      assets.srcDir(layout.buildDirectory.dir("ytdl-runtime/assets"))
-    }
+  sourceSets["main"].apply {
+    // AGP 9 non-deprecated dirs API: append generated runtime dirs.
+    jniLibs.directories.add(layout.buildDirectory.dir("ytdl-runtime/jniLibs").get().asFile.absolutePath)
+    assets.directories.add(layout.buildDirectory.dir("ytdl-runtime/assets").get().asFile.absolutePath)
   }
   tasks.matching {
     it.name.startsWith("externalNativeBuild") ||
