@@ -123,9 +123,19 @@ android {
     }
   }
 
-  // libytdl.so itself is built by externalNativeBuild (ndkBuild) below; make it wait
-  // until the runtime assets/libs are prepared.
-  tasks.matching { it.name.startsWith("externalNativeBuild") || it.name.contains("ConfigureCMake") || it.name.startsWith("buildCMake") }.configureEach {
+  // Generated yt-dlp runtime feeds the standard variant: jniLibs + assets source dirs
+  // point into build/ytdl-runtime; the packaging task runs before any native/asset merge.
+  sourceSets {
+    getByName("main") {
+      jniLibs.srcDir(layout.buildDirectory.dir("ytdl-runtime/jniLibs"))
+      assets.srcDir(layout.buildDirectory.dir("ytdl-runtime/assets"))
+    }
+  }
+  tasks.matching {
+    it.name.startsWith("externalNativeBuild") ||
+      it.name.startsWith("mergeStandard") ||
+      it.name.startsWith("packageStandard")
+  }.configureEach {
     dependsOn(prepareYtdlRuntime)
   }
 
@@ -220,17 +230,7 @@ android {
 androidComponents {
   onVariants { variant ->
     if (variant.name == "standard") {
-      // Package the generated yt-dlp runtime libs + assets.
       variant.packaging.jniLibs.pickFirsts.add("**/libpython.so")
-      variant.sources.jniLibs?.addStaticDirectory(
-        layout.buildDirectory.dir("ytdl-runtime/jniLibs")
-      )
-      variant.sources.assets?.addStaticDirectory(
-        layout.buildDirectory.dir("ytdl-runtime/assets")
-      )
-      variant.externalNativeBuildTaskProvider?.let {
-        it.dependsOn(prepareYtdlRuntime)
-      }
     }
   }
 
