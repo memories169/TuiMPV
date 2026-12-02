@@ -1,4 +1,7 @@
 import com.android.build.api.variant.FilterConfiguration
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -77,7 +80,7 @@ android {
       fetch("https://repo1.maven.org/maven2/com/chaquo/python/target/3.13.9-0/target-3.13.9-0-stdlib-pyc.zip", stdlibZip)
 
       // libpython3.13.so -> libpython.so (loaded by libytdl.so via dlopen).
-      java.util.zip.ZipFile(arm64Zip).use { z ->
+      ZipFile(arm64Zip).use { z ->
         z.getInputStream(z.getEntry("jniLibs/arm64-v8a/libpython3.13.so")).use { input ->
           File(jniDir, "libpython.so").outputStream().use { input.copyTo(it) }
         }
@@ -89,7 +92,10 @@ android {
         }
         // lib-dynload extension modules next to the stdlib.
         val dynloadDir = File(assetsDir, "lib-dynload").apply { mkdirs() }
-        z.entries().asSequence().filter { it.name.startsWith("lib-dynload/arm64-v8a/") && !it.isDirectory }.forEach { e ->
+        val dynEntries = z.entries()
+        while (dynEntries.hasMoreElements()) {
+          val e = dynEntries.nextElement()
+          if (e.isDirectory || !e.name.startsWith("lib-dynload/arm64-v8a/")) continue
           File(dynloadDir, File(e.name).name).outputStream().use { out ->
             z.getInputStream(e).use { it.copyTo(out) }
           }
@@ -97,11 +103,13 @@ android {
       }
 
       // 2) Stdlib as python313.zip (zipimport-friendly, exactly what PYTHONPATH expects).
-      java.util.zip.ZipOutputStream(File(assetsDir, "python313.zip").outputStream()).use { out ->
-        java.util.zip.ZipFile(stdlibZip).use { z ->
-          z.entries().asSequence().filter { !it.isDirectory }.forEach { e ->
-            val entry = java.util.zip.ZipEntry(e.name)
-            out.putNextEntry(entry)
+      ZipOutputStream(File(assetsDir, "python313.zip").outputStream()).use { out ->
+        ZipFile(stdlibZip).use { z ->
+          val entries = z.entries()
+          while (entries.hasMoreElements()) {
+            val e = entries.nextElement()
+            if (e.isDirectory) continue
+            out.putNextEntry(ZipEntry(e.name))
             z.getInputStream(e).use { it.copyTo(out) }
             out.closeEntry()
           }
