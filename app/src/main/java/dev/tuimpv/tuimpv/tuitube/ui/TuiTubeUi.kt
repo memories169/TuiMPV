@@ -85,6 +85,13 @@ fun TuiTubeApp(
   onClose: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
+  // Android back: pop TuiTube's own nav stack first; only when at the root overlay screen
+  // does the press fall through (overlay closes → app behind it, normal activity back).
+  androidx.activity.compose.BackHandler(enabled = true) {
+    if (!controller.navigateBack()) {
+      onClose()
+    }
+  }
   val thumbnailCache = rememberThumbnailCache()
   val showOriginal = controller.preferences.originalTitlesEnabled()
   val hideMembers = controller.preferences.hideMembersOnlyEnabled()
