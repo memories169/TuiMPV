@@ -98,3 +98,11 @@ Bỏ flavours playstore/fdroid, splits chỉ arm64-v8a; LICENSE Apache-2.0 → G
 
 ### §7.5 — yt-dlp runtime packaging
 `prepareYtdlRuntime` (Gradle) tải Chaquopy + yt-dlp lúc build, đóng gói vào jniLibs/assets; `libytdl.c` + `Android.mk` build qua ndkBuild; `prepareYtdlHook()` cài runtime + env + script-opts trước MPV init; ship `ytdl_hook.lua` trong assets. Gotcha: `externalNativeBuildTaskProvider` phải `dependsOn(prepareYtdlRuntime)`; `useLegacyPackaging = true` để lib .so chạy từ APK.
+
+### §7.6 — CI fixes cho runtime packaging (5 vòng)
+- Kotlin DSL trong build.gradle.kts: không resolve được FQ `java.util.zip`/`java.net.URL` → thêm `import` ở đầu file, `ZipFile.entries()` dùng `while (hasMoreElements())`; fetch qua `curl` (ProcessBuilder) thay vì `java.net.URL`.
+- AGP 9: `addStaticDirectory`/`externalNativeBuildTaskProvider` không tồn tại trên variant → wiring qua `sourceSets["main"].jniLibs/assets.directories.add(...)` + `tasks.matching { mergeStandard/packageStandard }`.
+- Gradle 9.6: `by tasks.registering` deprecated → `tasks.register("name")`.
+- `foojay-resolver-convention` 1.0.0 không resolve nổi từ plugin portal → **xoá plugin** (CI đã pin JDK qua setup-java).
+- `android.os.Os` không public → `android.system.Os.setenv`. Gotcha: mỗi vòng sửa là 1 CI run ~10 phút — gom nhiều fix trong 1 commit khi có thể.
+
