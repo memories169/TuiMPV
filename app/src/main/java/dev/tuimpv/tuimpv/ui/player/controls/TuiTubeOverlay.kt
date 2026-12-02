@@ -1,6 +1,7 @@
 package dev.tuimpv.tuimpv.ui.player.controls
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -32,6 +33,18 @@ fun TuiTubeOverlay(
 
   val controller = remember { TuiTubeModule.controller(activity, scope, preferences) }
   val state by controller.state.collectAsState()
+
+  // The TuiTube browse UI is a phone layout: force portrait while the overlay is visible,
+  // then hand the orientation back to the player (which re-applies its own preference).
+  DisposableEffect(activity) {
+    activity?.let { act ->
+      val previousOrientation = act.requestedOrientation
+      act.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+      onDispose {
+        act.requestedOrientation = previousOrientation
+      }
+    } ?: onDispose { }
+  }
 
   // Reuse the player's own scope; cancel nothing here — the controller is process-cached.
   TuiTubeApp(

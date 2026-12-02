@@ -64,6 +64,7 @@ import androidx.compose.ui.Modifier
  */
 class MainActivity : ComponentActivity() {
   private val appearancePreferences by inject<AppearancePreferences>()
+  private val tuiTubePreferences: dev.tuimpv.tuimpv.tuitube.TuiTubePreferences by inject()
   private val networkRepository by inject<NetworkRepository>()
   
   // Create a coroutine scope tied to the activity lifecycle
@@ -107,7 +108,7 @@ class MainActivity : ComponentActivity() {
 
           // TuiTube auto-open: only for launcher launches (no ACTION_VIEW file intent),
           // gated on the user preferences.
-          val tuiPrefs = remember { org.koin.core.context.GlobalContext.get().koin.get<TuiTubePreferences>() }
+          val tuiPrefs = tuiTubePreferences
           var showTuiTube by remember { mutableStateOf(false) }
           LaunchedEffect(Unit) {
             val action = intent?.action
@@ -117,6 +118,10 @@ class MainActivity : ComponentActivity() {
             }
           }
           if (showTuiTube) {
+            // TuiTube UI is designed for phones: keep it portrait-only while visible.
+            LaunchedEffect(Unit) {
+              requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
             val controller = remember { TuiTubeModule.controller(this@MainActivity, activityScope, tuiPrefs) }
             val tuiState by controller.state.collectAsState()
             TuiTubeApp(
@@ -130,7 +135,10 @@ class MainActivity : ComponentActivity() {
                 }
                 startActivity(i)
               },
-              onClose = { showTuiTube = false },
+              onClose = {
+                showTuiTube = false
+                requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+              },
               modifier = Modifier.fillMaxSize(),
             )
           }
