@@ -121,4 +121,9 @@ Bỏ flavours playstore/fdroid, splits chỉ arm64-v8a; LICENSE Apache-2.0 → G
 - **Open YouTube không phản hồi**: `LocalTuiTubeLauncher` provided sau `Navigator()` → không thấy ở screen con; đưa provider ra ngoài + thêm mục vào home-tab FAB. Gotcha: provider phải wrap toàn bộ Navigator.
 - Refactor build.gradle.kts một lần làm rơi 2 block (sourceSets dirs + dependsOn) → APK thiếu runtime mà build vẫn xanh. Gotcha: sau mỗi lần sửa build script, verify lại task list trong log CI.
 
+### §7.9 — yt-dlp argv fix, no-donate, infinite scroll
+- **Không load được video**: bridge truyền argv thẳng vào `Py_BytesMain` → `--no-warnings` bị CPython từ chối ("unknown option"). Fix: `libytdl.c` chèn `-s <YTDL_SCRIPT>` sau `argv[0]`, phần còn lại thành `sys.argv` của yt-dlp; thêm `PYTHONNOUSERSITE`/`PYTHONDONTWRITEBYTECODE`.
+- **About**: xoá section Donate (Ko-fi/PayPal/UPI) + imports icon thừa.
+- **Search/browse**: bỏ nút "Tải thêm" — `snapshotFlow` theo dõi item cuối trong `LazyColumn`, chạm gần đáy (còn ≤3 item) là tự `loadNextPage`, footer chỉ còn spinner.
+
 
